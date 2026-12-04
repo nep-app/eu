@@ -49,7 +49,7 @@ service cloud.firestore {
            isAdmin()
         || resource.data.username == callerUsername()
         || request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['reactions', 'reactedBy', 'replies'])
+             .hasOnly(['reactions', 'reactedBy', 'replies', 'respostas'])
       );
       allow delete: if isAdmin()
         || (request.auth != null && resource.data.username == callerUsername());
