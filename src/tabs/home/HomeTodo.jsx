@@ -42,6 +42,8 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
         const porResponder = snap.docs
           .map(d => ({ id: d.id, canal: c.id, ...d.data() }))
           .filter(p => p.pergunta
+            // `fechada` = a Teresa tirou-a das pendências do Início. A pergunta
+            // continua no fórum e continuam a poder responder-lhe.
             && !p.fechada
             && p.username !== user.username
             && (!p.target || p.target === "all" || p.target === user.username)

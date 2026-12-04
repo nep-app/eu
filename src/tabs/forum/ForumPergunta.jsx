@@ -35,11 +35,8 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
   const ehDemo = forumCollection === "forum_demo";
   const respostas = Object.values(post.respostas || {}).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   const minha = (post.respostas || {})[user.username];
-  // Fechada pela Teresa: já não se responde. As respostas passam a estar à
-  // vista de todos, mesmo de quem nunca respondeu — senão nunca as veriam.
-  const fechada = !!post.fechada;
   // "Só vê depois de responder" — o admin vê sempre tudo.
-  const escondidas = post.ocultarAteResponder && !minha && !ehAdmin && !fechada;
+  const escondidas = post.ocultarAteResponder && !minha && !ehAdmin;
 
   async function comecarGravacao() {
     try {
@@ -181,13 +178,7 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
       </div>
 
       {/* A minha resposta (o admin não responde à própria pergunta) */}
-      {fechada && (
-        <div style={{ fontSize:12, color:TXT_MUT, padding:"2px 2px 10px", lineHeight:1.5 }}>
-          🔒 Esta pergunta está fechada. Já não dá para responder, mas podes ler o que os outros disseram.
-        </div>
-      )}
-
-      {!ehAdmin && !fechada && (!minha || editar) && (
+      {!ehAdmin && (!minha || editar) && (
         <div style={{ marginBottom:12 }}>
           {/* Só há escolha quando o admin permitiu mais do que um formato. */}
           {formatos.length > 1 && (

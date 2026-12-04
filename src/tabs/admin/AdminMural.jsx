@@ -641,12 +641,12 @@ export default function AdminMural({ only = null }) {
                     <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
                       {p.pergunta && (
                         <button onClick={() => updateDoc(doc(db, "forum", channel, "posts", p.id), { fechada: !p.fechada })}
-                          title={p.fechada ? "Está fechada — clica para reabrir" : "Fechar: ninguém responde mais e sai das pendências deles"}
+                          title={p.fechada ? "Não aparece nas pendências do Início — clica para voltar a aparecer" : "Tirar do Início: deixa de aparecer nas pendências deles. A pergunta fica no fórum e continuam a poder responder."}
                           style={{ fontSize:10, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"3px 8px",
                             border: p.fechada ? "1px solid #f43f5e" : "1px solid rgba(255,255,255,0.15)",
                             background: p.fechada ? "rgba(244,63,94,0.16)" : "rgba(255,255,255,0.04)",
                             color: p.fechada ? "#f43f5e" : "#94a3b8" }}>
-                          {p.fechada ? "🔒 Fechada" : "🔓 Fechar"}
+                          {p.fechada ? "🔕 Fora do Início" : "🔔 No Início"}
                         </button>
                       )}
                       {channel === "anuncios" && (
