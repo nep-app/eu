@@ -8,6 +8,16 @@ import { aviso } from "../aviso.jsx";
 
 const DEF_CAP2 = { text:"", locked:false, revealed:false, lockedDate:"" };
 
+// A Cápsula de Meio-Caminho guarda a data de abertura como "dd/mm/aaaa"
+// (ex.: "31/12/2026"). A partir das 00:00 desse dia abre sozinha para o jovem;
+// antes não era aberta por ninguém e o jovem ficava a ver "selada" para sempre.
+function jaAbriu(lockedDate, agora = new Date()) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((lockedDate || "").trim());
+  if (!m) return false;
+  const abre = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 0, 0, 0, 0);
+  return agora.getTime() >= abre.getTime();
+}
+
 // Cápsulas do Tempo — extraídas do Perfil. Lê/escreve os mesmos campos (cap, cap2)
 // em userData, por isso os dados mantêm-se todos.
 // Fica FORA do componente Capsulas de propósito: lá dentro era reconstruído
@@ -111,6 +121,25 @@ function CapsuleWidget({ slot, capData, title, targetLabel, desc, cap, cap2, dat
           </div>
           {capData.sealedAt && <div style={{ fontSize:10, color:thm.sub, marginTop:8 }}>Selada a {capData.sealedAt}</div>}
         </div>
+      </div>
+    );
+
+    if (!isSlot2 && isSealed && jaAbriu(capData.lockedDate)) return (
+      <div style={{ ...thm.card, borderTop:`2px solid ${accent}` }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
+          <span style={{ fontSize:24 }}>📬</span>
+          <div>
+            <div style={{ fontSize:13, fontWeight:900, color:thm.text }}>{title}</div>
+            <div style={{ fontSize:10, color:accent, fontWeight:800 }}>Abriu a {capData.lockedDate}</div>
+          </div>
+        </div>
+        <div style={{ fontSize:12, color:thm.muted, lineHeight:1.6, marginBottom:12 }}>
+          Isto foi o que escreveste para ti{capData.sealedAt ? ` a ${capData.sealedAt}` : ""}. O que é que acertaste?
+        </div>
+        {capData.text && <div style={{ fontSize:14, color:thm.text, lineHeight:1.7, whiteSpace:"pre-wrap", marginBottom:12 }}>{capData.text}</div>}
+        {capData.mediaUrl && capData.mediaType === "image" && <img src={capData.mediaUrl} alt="" style={{ width:"100%", borderRadius:14, marginBottom:12 }}/>}
+        {capData.mediaUrl && capData.mediaType === "audio" && <audio controls src={capData.mediaUrl} style={{ width:"100%", marginBottom:12 }}/>}
+        {capData.mediaUrl && capData.mediaType === "video" && <video controls src={capData.mediaUrl} style={{ width:"100%", borderRadius:14, marginBottom:12 }}/>}
       </div>
     );
 

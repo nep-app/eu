@@ -347,7 +347,7 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
                     <div style={{ fontSize:12, fontWeight:800 }}>
                       {!cap1.unlocked ? "🔐 Fechada" : cap1.locked ? "✅ Entregue pelo jovem" : "📝 Aberta para escrita"}
                     </div>
-                    {cap1.locked && cap1.sealedAt && <div style={{ fontSize:10, color:"#64748b", marginTop:2 }}>Selada: {cap1.sealedAt}</div>}
+                    {cap1.locked && cap1.sealedAt && <div style={{ fontSize:10, color:"#64748b", marginTop:2 }}>Selada: {cap1.sealedAt}{cap1.lockedDate ? ` · abre sozinha a ${cap1.lockedDate}` : ""}</div>}
                   </div>
                   <div style={{ display:"flex", gap:6 }}>
                     {cap1.locked && (
