@@ -232,16 +232,24 @@ async function lancarPedido(payload) {
   const isReminder = launchType === "lembreteGeral";
   const agora = new Date();
 
-  // Lembrete de autoavaliação: só avisa quem ainda não entregou — não limpa nada.
-  if (launchType === "lembreteAuto") {
-    let txt = "📊 Lembrete: ainda tens a Autoavaliação por fazer! Está nos Desafios.";
+  // Lembretes "só a quem falta" — não limpam nada e não quebram o anonimato:
+  // a marca de quem entregou vive na ficha de cada um, não na resposta.
+  const SO_A_QUEM_FALTA = {
+    lembreteAuto:   { campo: "autoSaved", tipo: "auto",   txt: "📊 Lembrete: ainda tens a Autoavaliação por fazer! Está nos Desafios." },
+    lembreteSatisf: { campo: "sSaved",    tipo: "satisf", txt: "😊 Lembrete: ainda tens a Avaliação de Satisfação por fazer! Está nos Desafios." },
+    lembretePia:    { campo: "piaSaved",  tipo: "pia",    txt: "📋 Lembrete: ainda tens o PIA por atualizar!" },
+    lembreteRoda:   { campo: "rodaSaved", tipo: "roda",   txt: "🌸 Lembrete: ainda tens a Roda da Vida por fazer! Está no Perfil." },
+  };
+  const lembrete = SO_A_QUEM_FALTA[launchType];
+  if (lembrete) {
+    let txt = lembrete.txt;
     if (prazo) txt += ` ⏰ Prazo: ${fmtPrazo(prazo)}`;
     await Promise.all(targets.map(async u => {
       const snap = await db.collection("userData").doc(u).get();
-      if (snap.exists && snap.data().autoSaved) return;
+      if (snap.exists && snap.data()[lembrete.campo]) return;
       await db.collection("notifications").doc(u).collection("items").add({
         from: "teresa", text: txt, date: fmtFull(agora), read: false, ts: Date.now(), push: !!push,
-        tipo: "auto", ...(prazo ? { prazo } : {}),
+        tipo: lembrete.tipo, ...(prazo ? { prazo } : {}),
       });
     }));
     return;

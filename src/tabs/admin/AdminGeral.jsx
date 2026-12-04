@@ -88,14 +88,23 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
       if (!window.confirm(aviso)) return;
     }
 
-    // Lembrete de autoavaliação: só avisa quem ainda não entregou — não limpa nada.
-    if (launchType === "lembreteAuto") {
-      const porFazer = targets.filter(u => !allShared[u]?.autoSaved);
-      if (porFazer.length === 0) { aviso("Já todos entregaram a autoavaliação desta ronda. 🎉"); return; }
-      let txt = "📊 Lembrete: ainda tens a Autoavaliação por fazer! Está nos Desafios.";
+    // Lembretes "só a quem falta": a app sabe QUEM entregou (uma marca na ficha
+    // de cada um), mesmo quando a resposta em si é anónima, como na Satisfação.
+    // Nada é limpo e ninguém fica a saber o que o outro respondeu.
+    const SO_A_QUEM_FALTA = {
+      lembreteAuto:   { campo:"autoSaved", tipo:"auto",   nome:"a Autoavaliação",          onde:"nos Desafios", icon:"📊" },
+      lembreteSatisf: { campo:"sSaved",    tipo:"satisf", nome:"a Avaliação de Satisfação", onde:"nos Desafios", icon:"😊" },
+      lembretePia:    { campo:"piaSaved",  tipo:"pia",    nome:"o PIA",                     onde:"no separador PIA", icon:"📋" },
+      lembreteRoda:   { campo:"rodaSaved", tipo:"roda",   nome:"a Roda da Vida",            onde:"no Perfil", icon:"🌸" },
+    };
+    const lembrete = SO_A_QUEM_FALTA[launchType];
+    if (lembrete) {
+      const porFazer = targets.filter(u => !allShared[u]?.[lembrete.campo]);
+      if (porFazer.length === 0) { aviso(`Já todos entregaram ${lembrete.nome}. 🎉`); return; }
+      let txt = `${lembrete.icon} Lembrete: ainda tens ${lembrete.nome} por fazer! Está ${lembrete.onde}.`;
       if (launchPrazo) txt += ` ⏰ Prazo: ${fmtDate(launchPrazo)}`;
       await Promise.all(porFazer.map(u => addDoc(collection(db, "notifications", u, "items"), {
-        from:"teresa", text:txt, date:nowFull(), read:false, ts:Date.now(), push:pushLaunch, tipo:"auto",
+        from:"teresa", text:txt, date:nowFull(), read:false, ts:Date.now(), push:pushLaunch, tipo:lembrete.tipo,
         ...(launchPrazo ? { prazo:launchPrazo } : {}),
       })));
       setLaunchPrazo(""); setPushLaunch(false);
@@ -392,6 +401,9 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
             </optgroup>
             <optgroup label="Lembretes">
               <option value="lembreteAuto">📊 Lembrete: Autoavaliação (só avisa quem falta)</option>
+              <option value="lembreteSatisf">😊 Lembrete: Satisfação (só avisa quem falta)</option>
+              <option value="lembretePia">📋 Lembrete: PIA (só avisa quem falta)</option>
+              <option value="lembreteRoda">🌸 Lembrete: Roda da Vida (só avisa quem falta)</option>
               <option value="lembreteQuiz">🧠 Lembrete: Novo Dilema (Quiz)</option>
               <option value="lembreteGeral">📢 Lembrete: Aviso Geral</option>
             </optgroup>
@@ -444,7 +456,7 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
             return { launchType, launchTarget, excluidos, prazo: launchPrazo || null, push: pushLaunch };
           }}
           rotuloItem={p => {
-            const LBL = { auto:"📊 Autoavaliação (ronda nova)", lembreteAuto:"📊 Lembrete Autoavaliação", satisf:"😊 Satisfação", pia:"📋 Atualizar PIA", roda:"🌸 Roda da Vida", swot:"🔍 Raio-X (SWOT)", pergunta:"💬 Lembrete Pergunta", lembreteQuiz:"🧠 Lembrete Quiz", lembreteGeral:"📢 Aviso Geral" };
+            const LBL = { auto:"📊 Autoavaliação (ronda nova)", lembreteAuto:"📊 Lembrete Autoavaliação", satisf:"😊 Satisfação", pia:"📋 Atualizar PIA", roda:"🌸 Roda da Vida", swot:"🔍 Raio-X (SWOT)", pergunta:"💬 Lembrete Pergunta", lembreteQuiz:"🧠 Lembrete Quiz", lembreteGeral:"📢 Aviso Geral", lembreteSatisf:"😊 Lembrete Satisfação", lembretePia:"📋 Lembrete PIA", lembreteRoda:"🌸 Lembrete Roda" };
             const alvo = p.launchTarget === "all" ? "todos" : (JEEP_LIST.find(j => j.username === p.launchTarget)?.name || p.launchTarget);
             return `${LBL[p.launchType] || p.launchType} → ${alvo}`;
           }}
