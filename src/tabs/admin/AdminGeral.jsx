@@ -38,10 +38,10 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
   }
 
   const FEATURES = [
-    { key:"perguntaSemanal", label:"💬 Pergunta da Semana",      desc:"Sub-tab Pergunta nos Desafios" },
-    { key:"autoAvaliacao",   label:"📊 Autoavaliação",           desc:"Sub-tab Auto nos Desafios" },
-    { key:"satisfacao",      label:"😊 Satisfação",              desc:"Sub-tab Satisfação nos Desafios" },
-    { key:"rodaVida",        label:"🌸 Roda da Vida",            desc:"Secção Roda no Perfil" },
+    { key:"perguntaSemanal", label:"💬 Pergunta da Semana",      desc:"O botão 💬 Pergunta dentro de ⚡ Desafios, na app deles" },
+    { key:"autoAvaliacao",   label:"📊 Autoavaliação",           desc:"O botão 📊 Auto dentro de ⚡ Desafios, na app deles" },
+    { key:"satisfacao",      label:"😊 Satisfação",              desc:"O botão 😊 Satis. dentro de ⚡ Desafios, na app deles" },
+    { key:"rodaVida",        label:"🌸 Roda da Vida",            desc:"A Roda da Vida dentro de 👤 Perfil, na app deles" },
   ];
   const emManutencao = !!features.emManutencao;
   // Começa vazio de propósito: antes vinha em "Autoavaliação" e um envio
@@ -375,7 +375,7 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
               <option value="pia">📋 Atualizar PIA</option>
               <option value="roda">🌸 Roda da Vida</option>
               <option value="swot">🔍 Raio-X do Projeto (SWOT)</option>
-              <option value="pergunta">💬 Pergunta da Semana</option>
+              {features.perguntaSemanal && <option value="pergunta">💬 Pergunta da Semana</option>}
             </optgroup>
             <optgroup label="Lembretes">
               <option value="lembreteAuto">📊 Lembrete: Autoavaliação (só avisa quem falta)</option>
