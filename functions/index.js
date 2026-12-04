@@ -306,7 +306,7 @@ async function enviarMensagem(payload) {
 
 // tipo "forum" — post no fórum + notificação (como AdminMural)
 async function publicarForum(payload) {
-  const { canal = "anuncios", texto, push = false, target = null, pergunta = false, ocultarAteResponder = false } = payload || {};
+  const { canal = "anuncios", texto, push = false, target = null, pergunta = false, ocultarAteResponder = false, formatos = ["texto"] } = payload || {};
   if (!texto) return;
   const agora = new Date();
   await db.collection("forum").doc(canal).collection("posts").add({
@@ -314,7 +314,7 @@ async function publicarForum(payload) {
     text: texto, media: null, time: fmtFull(agora), ts: Date.now(),
     reactions: {}, reactedBy: {}, replies: [],
     ...(target ? { target } : {}),
-    ...(pergunta ? { pergunta: true, respostas: {}, ...(ocultarAteResponder ? { ocultarAteResponder: true } : {}) } : {}),
+    ...(pergunta ? { pergunta: true, respostas: {}, formatos, ...(ocultarAteResponder ? { ocultarAteResponder: true } : {}) } : {}),
   });
   // Post de teste (só para uma pessoa) não notifica ninguém.
   if (target) return;

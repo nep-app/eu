@@ -3,7 +3,7 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, getDocs, set
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../../firebase.js";
 import { CARD, SL, CYN, PNK, INP } from "../../theme.jsx";
-import { nowLabel, nowFull, CHANNELS, JEEP_LIST, JEEP_ATIVOS, FORUM_REACTIONS, ALLOWED_USERNAMES, ALLOWED_ATIVOS } from "../../data.js";
+import { nowLabel, nowFull, CHANNELS, JEEP_LIST, JEEP_ATIVOS, FORUM_REACTIONS, ALLOWED_USERNAMES, ALLOWED_ATIVOS, FORMATOS_PERGUNTA } from "../../data.js";
 import { notificarMencoes, detetarMencao, inserirMencao, candidatosMencao } from "../../forumMencoes.js";
 import MencaoLista from "../forum/MencaoLista.jsx";
 import ForumPergunta from "../forum/ForumPergunta.jsx";
@@ -31,6 +31,9 @@ export default function AdminMural({ only = null }) {
   const [fDestaque, setFDestaque] = useState(false); // aparecer em destaque no Início
   const [fPergunta, setFPergunta] = useState(false); // pergunta aberta: todos respondem e veem as respostas
   const [fOcultar,  setFOcultar]  = useState(false); // só veem as respostas dos outros depois de responder
+  // Como é que eles podem responder a esta pergunta. Um só formato = ficam
+  // obrigados a esse (ex.: só por voz). Vários = escolhem entre eles.
+  const [fFormatos, setFFormatos] = useState(["texto"]);
   const [mencaoDropdown, setMencaoDropdown] = useState(false);
   const [mencaoFiltro,   setMencaoFiltro]   = useState("");
   const [mencaoStart,    setMencaoStart]    = useState(0);
@@ -218,7 +221,7 @@ export default function AdminMural({ only = null }) {
         text:fPost, media: medias.find(m => m.tipo === "image")?.url || null, medias, time:nowFull(), ts:Date.now(),
         ...(fTarget !== "all" ? { target: fTarget } : {}),
         ...(fDestaque ? { destaque: true } : {}),
-        ...(fPergunta ? { pergunta: true, respostas: {}, ...(fOcultar ? { ocultarAteResponder: true } : {}) } : {}),
+        ...(fPergunta ? { pergunta: true, respostas: {}, formatos: fFormatos.length ? fFormatos : ["texto"], ...(fOcultar ? { ocultarAteResponder: true } : {}) } : {}),
         reactions:{ heart:0, fire:0, clap:0, think:0 }, reactedBy:{}, replies:[]
       });
       // Notificações (só para posts "para todos"; posts de teste não notificam).
@@ -509,6 +512,29 @@ export default function AdminMural({ only = null }) {
                 🙈 Só veem as respostas dos outros depois de responderem (para não copiarem)
               </label>
             )}
+            {fPergunta && (
+              <div style={{ margin:"-2px 0 10px 18px" }}>
+                <div style={{ fontSize:11, color:"#94a3b8", marginBottom:6 }}>
+                  Como é que podem responder? <span style={{ color:"#64748b" }}>(só um = ficam obrigados a esse)</span>
+                </div>
+                <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+                  {FORMATOS_PERGUNTA.map(([id, lbl]) => {
+                    const on = fFormatos.includes(id);
+                    return (
+                      <button key={id} onClick={() => setFFormatos(prev => {
+                        const novo = on ? prev.filter(x => x !== id) : [...prev, id];
+                        return novo.length ? novo : ["texto"]; // nunca fica sem nenhum
+                      })} style={{
+                        fontSize:11, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"5px 10px",
+                        border: on ? `1.5px solid ${CYN}` : "1px solid rgba(255,255,255,0.1)",
+                        background: on ? "rgba(50,199,255,0.16)" : "rgba(255,255,255,0.03)",
+                        color: on ? CYN : "#94a3b8",
+                      }}>{lbl}</button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {(
               <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, padding:"8px 10px", background:"rgba(255,196,61,0.06)", border:"1px solid rgba(255,196,61,0.2)", borderRadius:10 }}>
                 <span style={{ fontSize:11, fontWeight:800, color:"#94a3b8", flexShrink:0 }}>Quem vê:</span>
@@ -574,10 +600,10 @@ export default function AdminMural({ only = null }) {
                 if (mediaFiles.length) { aviso("Agendar posts com foto/vídeo ainda não é suportado. Publica já, ou agenda sem anexos."); return null; }
                 return { canal: channel, texto: fPost.trim(), push: pushForumPost,
                   ...(fTarget !== "all" ? { target: fTarget } : {}),
-                  ...(fPergunta ? { pergunta: true, ocultarAteResponder: fOcultar } : {}) };
+                  ...(fPergunta ? { pergunta: true, ocultarAteResponder: fOcultar, formatos: fFormatos.length ? fFormatos : ["texto"] } : {}) };
               }}
               rotuloItem={p => `${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}#${p.canal}: ${p.texto}`}
-              onAgendado={() => { setFPost(""); setMediaFiles([]); setPushForumPost(false); setFTarget("all"); setFPergunta(false); setFOcultar(false); }}
+              onAgendado={() => { setFPost(""); setMediaFiles([]); setPushForumPost(false); setFTarget("all"); setFPergunta(false); setFOcultar(false); setFFormatos(["texto"]); }}
             />
             {channel === "anuncios" && (
               <button onClick={limparNotificacoesAnuncios} style={{

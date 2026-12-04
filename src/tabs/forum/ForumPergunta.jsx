@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { doc, updateDoc, addDoc, collection, arrayUnion, arrayRemove, deleteField, increment } from "firebase/firestore";
-import { db, notifyAdmin } from "../../firebase.js";
+import { ref as sRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { db, storage, notifyAdmin } from "../../firebase.js";
 import { CYN, INP, TXT_MUT, Linkify } from "../../theme.jsx";
-import { nowFull } from "../../data.js";
+import { nowFull, FORMATOS_PERGUNTA } from "../../data.js";
 import { aviso } from "../../aviso.jsx";
 
 // Pergunta aberta dentro de um post do fórum: cada um responde (uma resposta
@@ -15,6 +16,17 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
   const [texto, setTexto] = useState("");
   const [editar, setEditar] = useState(false);
   const [aEnviar, setAEnviar] = useState(false);
+  // Formatos permitidos nesta pergunta (o admin escolhe ao criá-la).
+  // Perguntas antigas não têm o campo — ficam em texto, como sempre foram.
+  const formatos = (post.formatos && post.formatos.length) ? post.formatos : ["texto"];
+  const [aba, setAba] = useState(formatos[0]);
+  const [palavras, setPalavras] = useState(["", "", ""]);
+  const [estrelas, setEstrelas] = useState(0);
+  const [ficheiro, setFicheiro] = useState(null);     // áudio gravado ou foto/vídeo escolhido
+  const [previewURL, setPreviewURL] = useState(null);
+  const [aGravar, setAGravar] = useState(false);
+  const gravadorRef = useRef(null);
+  const pedacosRef = useRef([]);
   const [comentarAberto, setComentarAberto] = useState(null); // username da resposta
   const [textoComentario, setTextoComentario] = useState("");
 
@@ -26,18 +38,80 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
   // "Só vê depois de responder" — o admin vê sempre tudo.
   const escondidas = post.ocultarAteResponder && !minha && !ehAdmin;
 
+  async function comecarGravacao() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const grav = new MediaRecorder(stream);
+      gravadorRef.current = grav;
+      pedacosRef.current = [];
+      grav.ondataavailable = e => { if (e.data.size > 0) pedacosRef.current.push(e.data); };
+      grav.onstop = () => {
+        const blob = new Blob(pedacosRef.current, { type: "audio/webm" });
+        setPreviewURL(URL.createObjectURL(blob));
+        setFicheiro(new File([blob], `voz_${Date.now()}.webm`, { type: "audio/webm" }));
+      };
+      grav.start();
+      setAGravar(true);
+    } catch {
+      aviso("Não consegui aceder ao microfone. Dá permissão ao browser e tenta outra vez.");
+    }
+  }
+
+  function pararGravacao() {
+    const grav = gravadorRef.current;
+    if (!grav) return;
+    grav.stop();
+    setAGravar(false);
+    grav.stream.getTracks().forEach(t => t.stop());
+  }
+
+  function limparCampos() {
+    setTexto(""); setPalavras(["", "", ""]); setEstrelas(0);
+    setFicheiro(null); setPreviewURL(null); setAba(formatos[0]);
+  }
+
+  // O que vai ser gravado, conforme o formato escolhido.
+  function conteudoDaResposta() {
+    if (aba === "3palavras") return { text: palavras.map(p => p.trim()).filter(Boolean).join(", "), palavras: palavras.map(p => p.trim()) };
+    if (aba === "rating")    return { text: estrelas ? `${estrelas} ⭐` : "", estrelas };
+    return { text: texto.trim() };
+  }
+
   async function enviarResposta() {
-    const t = texto.trim();
-    if (!t || aEnviar) return;
+    const corpo = conteudoDaResposta();
+    const temMedia = !!ficheiro;
+    // Voz e foto/vídeo valem por si; os outros formatos precisam de conteúdo.
+    if ((!corpo.text && !temMedia) || aEnviar) return;
     setAEnviar(true);
     try {
+      // Áudio e foto/vídeo vão para o Storage, na pasta do fórum.
+      let media = null, mediaTipo = null;
+      if (temMedia) {
+        const destino = sRef(storage, `forum/respostas/${user.username}/${Date.now()}_${ficheiro.name}`);
+        await uploadBytes(destino, ficheiro);
+        media = await getDownloadURL(destino);
+        mediaTipo = ficheiro.type.startsWith("video/") ? "video" : ficheiro.type.startsWith("audio/") ? "audio" : "image";
+      }
+      const dados = {
+        text: corpo.text, tipo: temMedia ? mediaTipo : aba,
+        ...(corpo.palavras ? { palavras: corpo.palavras } : {}),
+        ...(corpo.estrelas ? { estrelas: corpo.estrelas } : {}),
+        ...(media ? { media } : {}),
+      };
       if (minha) {
-        // Editar: só o texto — mantém os ❤️ e os comentários.
-        await updateDoc(ref, { [`respostas.${user.username}.text`]: t, [`respostas.${user.username}.time`]: nowFull() + " (editado)" });
+        // Editar: substitui o conteúdo — mantém os ❤️ e os comentários.
+        await updateDoc(ref, {
+          [`respostas.${user.username}.text`]:  dados.text,
+          [`respostas.${user.username}.tipo`]:  dados.tipo,
+          [`respostas.${user.username}.palavras`]: dados.palavras || deleteField(),
+          [`respostas.${user.username}.estrelas`]: dados.estrelas || deleteField(),
+          ...(media ? { [`respostas.${user.username}.media`]: media } : {}),
+          [`respostas.${user.username}.time`]: nowFull() + " (editado)",
+        });
       } else {
         await updateDoc(ref, { [`respostas.${user.username}`]: {
           username: user.username, user: user.realName, color: user.color,
-          text: t, ts: Date.now(), time: nowFull(), likedBy: [], comentarios: [],
+          ...dados, ts: Date.now(), time: nowFull(), likedBy: [], comentarios: [],
         } });
         if (!ehDemo) {
           await updateDoc(doc(db, "userData", user.username), {
@@ -54,7 +128,7 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
           }
         }
       }
-      setTexto(""); setEditar(false);
+      limparCampos(); setEditar(false);
     } catch (e) {
       aviso("Não foi possível enviar: " + (e?.message || e));
     } finally {
@@ -95,6 +169,8 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
     await updateDoc(ref, { [`respostas.${r.username}.comentarios`]: arrayRemove(c) });
   }
 
+  const podeEnviar = !!(conteudoDaResposta().text || ficheiro);
+
   return (
     <div style={{ marginTop:12, padding:"12px 12px 4px", borderRadius:14, background:"rgba(50,199,255,0.06)", border:`1px solid ${CYN}30` }}>
       <div style={{ fontSize:10, fontWeight:900, letterSpacing:1.5, color:CYN, marginBottom:8 }}>
@@ -104,16 +180,93 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
       {/* A minha resposta (o admin não responde à própria pergunta) */}
       {!ehAdmin && (!minha || editar) && (
         <div style={{ marginBottom:12 }}>
-          <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={3}
-            placeholder={minha ? "Edita a tua resposta…" : "Escreve a tua resposta… todos vão poder ler e comentar."}
-            style={{ ...INP, width:"100%", resize:"vertical", marginBottom:6, fontSize:13 }} />
+          {/* Só há escolha quando o admin permitiu mais do que um formato. */}
+          {formatos.length > 1 && (
+            <div style={{ display:"flex", flexWrap:"wrap", gap:5, marginBottom:8 }}>
+              {formatos.map(f => {
+                const lbl = (FORMATOS_PERGUNTA.find(x => x[0] === f) || [f, f])[1];
+                const on = aba === f;
+                return (
+                  <button key={f} onClick={() => { setAba(f); setFicheiro(null); setPreviewURL(null); }} style={{
+                    fontSize:11, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"5px 10px",
+                    border: on ? `1.5px solid ${CYN}` : "1px solid rgba(255,255,255,0.1)",
+                    background: on ? "rgba(50,199,255,0.16)" : "rgba(255,255,255,0.03)",
+                    color: on ? CYN : TXT_MUT,
+                  }}>{lbl}</button>
+                );
+              })}
+            </div>
+          )}
+
+          {aba === "texto" && (
+            <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={3}
+              placeholder={minha ? "Edita a tua resposta…" : "Escreve a tua resposta… todos vão poder ler e comentar."}
+              style={{ ...INP, width:"100%", resize:"vertical", marginBottom:6, fontSize:13 }} />
+          )}
+
+          {aba === "3palavras" && (
+            <div style={{ display:"flex", gap:6, marginBottom:6 }}>
+              {palavras.map((pal, i) => (
+                <input key={i} value={pal} maxLength={20}
+                  onChange={e => { const n = [...palavras]; n[i] = e.target.value; setPalavras(n); }}
+                  placeholder={`${i + 1}ª`}
+                  style={{ ...INP, flex:1, minWidth:0, marginBottom:0, textAlign:"center", fontSize:13 }} />
+              ))}
+            </div>
+          )}
+
+          {aba === "rating" && (
+            <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+              {[1,2,3,4,5].map(n => (
+                <button key={n} onClick={() => setEstrelas(n)} style={{
+                  flex:1, padding:"10px 0", borderRadius:10, border:"none", cursor:"pointer",
+                  fontWeight:900, fontSize:14,
+                  background: estrelas >= n ? CYN : "rgba(255,255,255,0.05)",
+                  color: estrelas >= n ? "#0f172a" : "rgba(255,255,255,0.3)",
+                }}>{n}</button>
+              ))}
+            </div>
+          )}
+
+          {aba === "audio" && (
+            <div style={{ marginBottom:8 }}>
+              <button onClick={aGravar ? pararGravacao : comecarGravacao} style={{
+                width:"100%", padding:"12px", borderRadius:12, border:"none", cursor:"pointer",
+                fontWeight:900, fontSize:13,
+                background: aGravar ? "#f43f5e" : "rgba(50,199,255,0.16)",
+                color: aGravar ? "#fff" : CYN,
+              }}>
+                {aGravar ? "⏹️ Parar de gravar" : previewURL ? "🎤 Gravar outra vez" : "🎤 Gravar a tua resposta"}
+              </button>
+              {previewURL && <audio src={previewURL} controls style={{ width:"100%", marginTop:8 }} />}
+            </div>
+          )}
+
+          {aba === "media" && (
+            <div style={{ marginBottom:8 }}>
+              <input type="file" accept="image/*,video/*"
+                onChange={e => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  setFicheiro(f); setPreviewURL(URL.createObjectURL(f));
+                }}
+                style={{ fontSize:12, color:TXT_MUT }} />
+              {previewURL && ficheiro && !ficheiro.type.startsWith("video/") && (
+                <img src={previewURL} alt="" style={{ width:"100%", borderRadius:12, marginTop:8 }} />
+              )}
+              {previewURL && ficheiro && ficheiro.type.startsWith("video/") && (
+                <video src={previewURL} controls style={{ width:"100%", borderRadius:12, marginTop:8 }} />
+              )}
+            </div>
+          )}
+
           <div style={{ display:"flex", gap:8 }}>
-            <button onClick={enviarResposta} disabled={!texto.trim() || aEnviar} style={{
-              background: texto.trim() ? CYN : "rgba(255,255,255,0.08)", border:"none", borderRadius:10, padding:"8px 16px",
-              fontWeight:900, fontSize:12, cursor: texto.trim() ? "pointer" : "default", color: texto.trim() ? "#0f172a" : TXT_MUT }}>
+            <button onClick={enviarResposta} disabled={!podeEnviar || aEnviar} style={{
+              background: podeEnviar ? CYN : "rgba(255,255,255,0.08)", border:"none", borderRadius:10, padding:"8px 16px",
+              fontWeight:900, fontSize:12, cursor: podeEnviar ? "pointer" : "default", color: podeEnviar ? "#0f172a" : TXT_MUT }}>
               {aEnviar ? "A enviar…" : minha ? "Guardar" : "Responder"}
             </button>
-            {editar && <button onClick={() => { setEditar(false); setTexto(""); }} style={{ background:"none", border:"1px solid rgba(255,255,255,0.15)", borderRadius:10, padding:"8px 14px", fontSize:12, color:TXT_MUT, cursor:"pointer" }}>Cancelar</button>}
+            {editar && <button onClick={() => { setEditar(false); limparCampos(); }} style={{ background:"none", border:"1px solid rgba(255,255,255,0.15)", borderRadius:10, padding:"8px 14px", fontSize:12, color:TXT_MUT, cursor:"pointer" }}>Cancelar</button>}
           </div>
         </div>
       )}
@@ -135,7 +288,23 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
               <span style={{ fontSize:12, fontWeight:800, color:r.color }}>{r.user}{minhaEsta ? " (tu)" : ""}</span>
               <span style={{ fontSize:10, color:TXT_MUT, flexShrink:0 }}>{r.time}</span>
             </div>
-            <div style={{ fontSize:13, color:"#e2e8f0", lineHeight:1.55, whiteSpace:"pre-wrap" }}><Linkify>{r.text}</Linkify></div>
+            {r.tipo === "3palavras" && r.palavras ? (
+              <div style={{ display:"flex", flexWrap:"wrap", gap:6, margin:"2px 0" }}>
+                {r.palavras.filter(Boolean).map((pal, i) => (
+                  <span key={i} style={{ fontSize:12, fontWeight:800, color:CYN, background:"rgba(50,199,255,0.12)", border:`1px solid ${CYN}35`, borderRadius:8, padding:"3px 9px" }}>{pal}</span>
+                ))}
+              </div>
+            ) : r.tipo === "rating" && r.estrelas ? (
+              <div style={{ display:"flex", alignItems:"center", gap:8, margin:"2px 0" }}>
+                <span style={{ fontSize:22, fontWeight:900, color:CYN }}>{r.estrelas}</span>
+                <span style={{ fontSize:11, color:TXT_MUT }}>em 5</span>
+              </div>
+            ) : r.text ? (
+              <div style={{ fontSize:13, color:"#e2e8f0", lineHeight:1.55, whiteSpace:"pre-wrap" }}><Linkify>{r.text}</Linkify></div>
+            ) : null}
+            {r.media && r.tipo === "audio"  && <audio src={r.media} controls style={{ width:"100%", marginTop:6 }} />}
+            {r.media && r.tipo === "video"  && <video src={r.media} controls style={{ width:"100%", borderRadius:10, marginTop:6 }} />}
+            {r.media && r.tipo === "image"  && <img src={r.media} alt="" style={{ width:"100%", borderRadius:10, marginTop:6 }} />}
             <div style={{ display:"flex", alignItems:"center", gap:12, marginTop:6, flexWrap:"wrap" }}>
               <button onClick={() => gostar(r)} style={{ background:"none", border:"none", padding:0, cursor:"pointer", fontSize:12, color: gosteiEu ? "#f43f5e" : TXT_MUT }}>
                 ❤️ {(r.likedBy || []).length || ""}
@@ -145,7 +314,14 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
               </button>
               {minhaEsta && !editar && (
                 <>
-                  <button onClick={() => { setEditar(true); setTexto(r.text); }} style={{ background:"none", border:"none", padding:0, cursor:"pointer", fontSize:11, color:TXT_MUT }}>✏️ Editar</button>
+                  <button onClick={() => {
+                    setEditar(true);
+                    setAba(formatos.includes(r.tipo) ? r.tipo : formatos[0]);
+                    setTexto(r.tipo === "texto" || !r.tipo ? (r.text || "") : "");
+                    setPalavras(r.palavras && r.palavras.length === 3 ? r.palavras : ["", "", ""]);
+                    setEstrelas(r.estrelas || 0);
+                    setFicheiro(null); setPreviewURL(null);
+                  }} style={{ background:"none", border:"none", padding:0, cursor:"pointer", fontSize:11, color:TXT_MUT }}>✏️ Editar</button>
                   <button onClick={apagarMinha} style={{ background:"none", border:"none", padding:0, cursor:"pointer", fontSize:11, color:"#f43f5e" }}>🗑️</button>
                 </>
               )}

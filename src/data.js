@@ -426,3 +426,13 @@ export const DEF_SWOT  = { forcas:"",fraquezas:"",oprtns:"",riscos:"" };
 export const DEF_CAP   = { text:"",locked:false,revealed:false,lockedDate:"" };
 
 export const GDPR_TEXT = "Os dados recolhidos nesta plataforma destinam-se exclusivamente ao acompanhamento do Programa JEEP EDUCA+ pela Câmara Municipal de Cascais. Os teus dados pessoais serão tratados de forma confidencial. O armazenamento cumpre o RGPD.";
+
+// Formatos de resposta das perguntas abertas do fórum. O admin escolhe quais
+// são permitidos; se escolher só um, os jovens ficam obrigados a esse.
+export const FORMATOS_PERGUNTA = [
+  ["texto",     "✍️ Texto"],
+  ["3palavras", "🔤 3 palavras"],
+  ["audio",     "🎤 Voz"],
+  ["rating",    "⭐ Avaliação"],
+  ["media",     "📷 Foto/vídeo"],
+];
