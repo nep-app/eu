@@ -639,6 +639,16 @@ export default function AdminMural({ only = null }) {
                         <span style={{ fontSize:9, background:CYN, color:"#0f172a", padding:"2px 6px", borderRadius:6, marginLeft:6 }}>ADMIN</span>}
                     </span>
                     <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
+                      {p.pergunta && (
+                        <button onClick={() => updateDoc(doc(db, "forum", channel, "posts", p.id), { fechada: !p.fechada })}
+                          title={p.fechada ? "Está fechada — clica para reabrir" : "Fechar: ninguém responde mais e sai das pendências deles"}
+                          style={{ fontSize:10, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"3px 8px",
+                            border: p.fechada ? "1px solid #f43f5e" : "1px solid rgba(255,255,255,0.15)",
+                            background: p.fechada ? "rgba(244,63,94,0.16)" : "rgba(255,255,255,0.04)",
+                            color: p.fechada ? "#f43f5e" : "#94a3b8" }}>
+                          {p.fechada ? "🔒 Fechada" : "🔓 Fechar"}
+                        </button>
+                      )}
                       {channel === "anuncios" && (
                         <button onClick={() => updateDoc(doc(db, "forum", "anuncios", "posts", p.id), { destaque: !p.destaque })}
                           title={p.destaque ? "Está em destaque no Início — clica para tirar" : "Destacar no Início"}

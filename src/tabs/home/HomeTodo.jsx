@@ -42,6 +42,7 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
         const porResponder = snap.docs
           .map(d => ({ id: d.id, canal: c.id, ...d.data() }))
           .filter(p => p.pergunta
+            && !p.fechada
             && p.username !== user.username
             && (!p.target || p.target === "all" || p.target === user.username)
             && !(p.respostas || {})[user.username]);
