@@ -21,34 +21,36 @@ function LockedFeature({ label, light }) {
 
 export default function DesafiosTab({ user, data, subTab = "pergunta", setSubTab, features = {} }) {
   const light = useContext(ThemeCtx);
+  // A Pergunta da Semana passou para as perguntas do fórum. Com o interruptor
+  // desligado (⚙️ Geral), o separador desaparece de vez em vez de ficar com
+  // cadeado — não é uma coisa por lançar, é uma coisa que acabou. Nada se
+  // apaga: respostas, arquivo, XP e relatórios ficam na mesma.
+  const temPergunta = !!features.perguntaSemanal;
+  const activo = (!temPergunta && subTab === "pergunta") ? "auto" : subTab;
   return (
     <div style={{ padding: "18px 16px" }}>
       <SubTabs
         options={[
-          ["pergunta","💬 Pergunta"],
+          ...(temPergunta ? [["pergunta","💬 Pergunta"]] : []),
           ["auto","📊 Auto"],
           ["satisf","😊 Satis."],
           ["quiz","🎯 Quiz"]
         ]}
-        active={subTab} onChange={setSubTab} color={CYN}
+        active={activo} onChange={setSubTab} color={CYN}
       />
 
-      {subTab === "pergunta" && (
-        features.perguntaSemanal
-          ? <PerguntaSemanal user={user} data={data} />
-          : <LockedFeature label="Pergunta da Semana" light={light} />
-      )}
-      {subTab === "auto" && (
+      {activo === "pergunta" && temPergunta && <PerguntaSemanal user={user} data={data} />}
+      {activo === "auto" && (
         features.autoAvaliacao
           ? <AutoAvaliacao user={user} data={data} />
           : <LockedFeature label="Autoavaliação" light={light} />
       )}
-      {subTab === "satisf" && (
+      {activo === "satisf" && (
         features.satisfacao
           ? <Satisfacao user={user} data={data} />
           : <LockedFeature label="Avaliação de Satisfação" light={light} />
       )}
-      {subTab === "quiz" && <QuizCenarios user={user} data={data} />}
+      {activo === "quiz" && <QuizCenarios user={user} data={data} />}
     </div>
   );
 }
