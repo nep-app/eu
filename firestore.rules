@@ -75,8 +75,10 @@ service cloud.firestore {
     }
 
     // Medals (admin writes, users read their own)
+    // As medalhas da semana aparecem ao lado do nome de cada um no fórum, por
+    // isso qualquer pessoa com login as lê (o fórum lê as de toda a gente).
     match /medals/{username} {
-      allow read: if isUser(username) || isAdmin();
+      allow read: if request.auth != null;
       allow write: if isAdmin();
     }
 
