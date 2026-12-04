@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { doc, setDoc, addDoc, collection, deleteDoc, updateDoc, getDocs } from "firebase/firestore";
+import { doc, setDoc, addDoc, collection, deleteDoc, updateDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { db, notifyAdmin, sendAdminMessage } from "../../firebase.js";
 import { CARD, SL, CYN, PNK, INP, PS, TXT_MUT, Linkify } from "../../theme.jsx";
 import { nowLabel, nowFull, fmtDate, isOverdue, TASK_TYPES, CHANNELS } from "../../data.js";
@@ -30,6 +30,26 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const [respostaTexto,   setRespostaTexto]   = useState("");
   const [respostaEnviada, setRespostaEnviada] = useState(null);   // id já respondido
   const [aEnviarResposta, setAEnviarResposta] = useState(false);
+  // Perguntas abertas do fórum ainda por responder — aparecem nas Ações
+  // Pendentes do Início, tal como aparecia a Pergunta da Semana.
+  const [perguntasForum, setPerguntasForum] = useState([]);
+
+  useEffect(() => {
+    if (!user?.username) return;
+    const col = user.isDemo ? "forum_demo" : "forum";
+    const unsubs = CHANNELS.map(c =>
+      onSnapshot(collection(db, col, c.id, "posts"), snap => {
+        const porResponder = snap.docs
+          .map(d => ({ id: d.id, canal: c.id, ...d.data() }))
+          .filter(p => p.pergunta
+            && p.username !== user.username
+            && (!p.target || p.target === "all" || p.target === user.username)
+            && !(p.respostas || {})[user.username]);
+        setPerguntasForum(prev => [...prev.filter(x => x.canal !== c.id), ...porResponder]);
+      }, () => {})
+    );
+    return () => unsubs.forEach(u => u());
+  }, [user?.username, user?.isDemo]);
 
   // Envia a resposta como mensagem para a Teresa, com a mensagem dela em citação
   // (fica ligada no painel 💬 Msgs, em vez de chegar solta e sem contexto).
@@ -90,6 +110,19 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const temPiaAberto = Object.values(piaUnlocked).some(v => v === true);
   if (temPiaAberto && !uData.piaSaved) acoesPendentes.push({ status:"pending", icon:"🚀", title:"Plano Individual (PIA)", sub:"Desenha o teu projeto", prazo:uData.piaSavedPrazo, ts:uData.piaSavedAskedAt||0, go:() => setTab("pia") });
   if (temQuizPendente) acoesPendentes.push({ status:"pending", icon:"🧠", title:"Dilema Pendente", sub:"Tens um novo quiz para resolver", ts:quizPendenteTs, go:() => { setDesafiosSubTab("quiz"); setTab("desafios"); } });
+  // Uma linha por pergunta do fórum ainda por responder. Carregar leva ao
+  // canal certo do Fórum, onde a pergunta está.
+  perguntasForum.forEach(p => {
+    const ch = CHANNELS.find(c => c.id === p.canal);
+    acoesPendentes.push({
+      status: "urgent", icon: "❓",
+      title: "Pergunta no fórum",
+      sub: (p.text || "").replace(/\s+/g, " ").slice(0, 70) + ((p.text || "").length > 70 ? "…" : ""),
+      ts: p.ts || 0,
+      go: () => { if (setForumCanal) setForumCanal(p.canal); setTab("forum"); },
+      canalLabel: ch ? `${ch.icon} ${ch.label}` : p.canal,
+    });
+  });
   const cap  = uData.cap  || {};
   const cap2 = uData.cap2 || {};
   if (cap.unlocked  && !cap.locked)  acoesPendentes.push({ status:"new", icon:"🔒", title:"Cápsula de Dezembro",  sub:"Escreve a tua mensagem para o futuro", ts:0, go:() => setTab("perfil") });
