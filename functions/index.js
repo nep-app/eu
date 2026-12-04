@@ -212,7 +212,7 @@ async function publicarPergunta(payload) {
 
 // tipo "pedido" — pedidos/lembretes (como AdminGeral.launchRequest)
 async function lancarPedido(payload) {
-  const { launchType, launchTarget = "all", prazo = null, push = false } = payload || {};
+  const { launchType, launchTarget = "all", excluidos = [], prazo = null, push = false } = payload || {};
   const MSGS = {
     auto:          "📊 Nova Autoavaliação pedida!",
     satisf:        "😊 Nova Avaliação de Satisfação pedida!",
@@ -228,7 +228,7 @@ async function lancarPedido(payload) {
   const FIELD = { satisf: "sSaved", pia: "piaSaved", roda: "rodaSaved", swot: "swotSaved" };
   let msg = MSGS[launchType] || "📢 A Teresa tem um aviso para ti.";
   if (prazo) msg += ` ⏰ Prazo: ${fmtPrazo(prazo)}`;
-  const targets = launchTarget === "all" ? ALLOWED : [launchTarget];
+  const targets = launchTarget === "all" ? ALLOWED.filter(u => !excluidos.includes(u)) : [launchTarget];
   const isReminder = launchType === "lembreteGeral";
   const agora = new Date();
 

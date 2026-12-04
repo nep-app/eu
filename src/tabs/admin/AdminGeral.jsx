@@ -49,6 +49,9 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
   const [launchType, setLaunchType] = useState("");
   const aLancar = useRef(false); // trava duplo toque no botão de enviar
   const [launchTarget, setLaunchTarget] = useState("all");
+  // Quem fica de fora quando se lança "a todos". Serve para abrir uma ronda
+  // nova sem apagar a de quem ainda a tem por entregar.
+  const [excluidos, setExcluidos] = useState([]);
   const [launchPrazo, setLaunchPrazo] = useState("");
   const [feedbackOpen, setFeedbackOpen] = useState({});
   const [feedbackTexts, setFeedbackTexts] = useState({});
@@ -63,7 +66,10 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
   }
 
   async function lancarPedidoAgora() {
-    const targets = launchTarget === "all" ? ALLOWED_ATIVOS : [launchTarget];
+    const targets = launchTarget === "all"
+      ? ALLOWED_ATIVOS.filter(u => !excluidos.includes(u))
+      : [launchTarget];
+    if (targets.length === 0) { aviso("Não sobrou ninguém — tiraste toda a gente."); return; }
     const nomeDe = u => JEEP_LIST.find(j => j.username === u)?.name || u;
 
     // Abrir uma ronda nova limpa as respostas atuais — pedir confirmação,
@@ -72,6 +78,9 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
       const jaEntregaram = targets.filter(u => allShared[u]?.autoSaved).map(nomeDe);
       const aviso = "Isto ABRE UMA RONDA NOVA de autoavaliação"
         + (launchTarget === "all" ? " para todos" : ` para ${nomeDe(launchTarget)}`) + ".\n\n"
+        + (launchTarget === "all" && excluidos.length
+            ? `FICAM DE FORA (a ronda deles não é tocada): ${excluidos.map(nomeDe).join(", ")}.\n\n`
+            : "")
         + (jaEntregaram.length
             ? `Já entregaram a ronda atual: ${jaEntregaram.join(", ")}.\nVão ter de responder outra vez (as respostas atuais ficam guardadas no arquivo).\n\n`
             : "")
@@ -110,14 +119,15 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
 
     // Autoavaliação: abre um NOVO ciclo (do lançamento ao próximo fecho).
     // O que ficar por arquivar do ciclo anterior é guardado com o ciclo antigo.
-    let cicloAntigo = null;
+    let cicloAntigo = null, cicloNovo = null;
     if (launchType === "auto") {
       const snap = await getDoc(doc(db, "config", "autoCiclo"));
       cicloAntigo = snap.exists() ? snap.data() : null;
-      await setDoc(doc(db, "config", "autoCiclo"), { id: Date.now(), label: nowLabel() });
+      cicloNovo = { id: Date.now(), label: nowLabel() };
+      await setDoc(doc(db, "config", "autoCiclo"), cicloNovo);
       // Registo de lançamentos (para se saber sempre quando e como abriu cada ronda).
       await setDoc(doc(db, "config", "autoLancamentos"), {
-        lista: arrayUnion({ ts: Date.now(), origem: "à mão", alvo: launchTarget }),
+        lista: arrayUnion({ ts: Date.now(), origem: "à mão", alvo: launchTarget, foraDaRonda: excluidos }),
       }, { merge: true });
     }
 
@@ -130,6 +140,9 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
         }
         writes.push(setDoc(doc(db, "userData", u), {
           autoSaved: false, autoNewRound: false, dScores: {}, dNotas: {}, autoAskedAt: Date.now(),
+          // Cada jovem fica com o ciclo em que a SUA ronda abriu. Assim, quem
+          // entrega tarde não vai parar ao ciclo seguinte no arquivo.
+          ...(cicloNovo ? { autoCicloId: cicloNovo.id, autoCicloLabel: cicloNovo.label } : {}),
           ...(launchPrazo ? { autoNewRoundPrazo: launchPrazo } : {})
         }, { merge: true }));
         await Promise.all(writes);
@@ -388,6 +401,28 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
             {JEEP_ATIVOS.map(j=><option key={j.username} value={j.username}>{j.name}</option>)}
           </select>
         </div>
+        {launchTarget === "all" && (
+          <div style={{ marginBottom:10 }}>
+            <div style={{ fontSize:11, fontWeight:800, color:"#64748b", marginBottom:6 }}>
+              Deixar de fora <span style={{ fontWeight:600 }}>(a ronda destes fica intacta)</span>:
+            </div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+              {JEEP_ATIVOS.map(j => {
+                const fora = excluidos.includes(j.username);
+                return (
+                  <button key={j.username} onClick={() => setExcluidos(prev =>
+                    fora ? prev.filter(x => x !== j.username) : [...prev, j.username]
+                  )} style={{
+                    fontSize:11, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"5px 10px",
+                    border: fora ? "1.5px solid #f43f5e" : "1px solid rgba(255,255,255,0.1)",
+                    background: fora ? "rgba(244,63,94,0.16)" : "rgba(255,255,255,0.03)",
+                    color: fora ? "#f43f5e" : "#94a3b8",
+                  }}>{fora ? "🚫 " : ""}{j.name}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:10 }}>
           <div style={{ fontSize:11, fontWeight:800, color:"#64748b", flexShrink:0 }}>⏰ Prazo (opcional):</div>
           <input type="date" value={launchPrazo} onChange={e => setLaunchPrazo(e.target.value)}
@@ -406,7 +441,7 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
           construirPayload={() => {
             if (!launchType) { aviso("Escolhe primeiro o que queres lançar."); return null; }
             if (launchType === "auto" && !window.confirm("Na hora marcada isto ABRE UMA RONDA NOVA de autoavaliação: quem já entregou terá de responder outra vez (as respostas atuais ficam no arquivo).\n\nAgendar mesmo assim?")) return null;
-            return { launchType, launchTarget, prazo: launchPrazo || null, push: pushLaunch };
+            return { launchType, launchTarget, excluidos, prazo: launchPrazo || null, push: pushLaunch };
           }}
           rotuloItem={p => {
             const LBL = { auto:"📊 Autoavaliação (ronda nova)", lembreteAuto:"📊 Lembrete Autoavaliação", satisf:"😊 Satisfação", pia:"📋 Atualizar PIA", roda:"🌸 Roda da Vida", swot:"🔍 Raio-X (SWOT)", pergunta:"💬 Lembrete Pergunta", lembreteQuiz:"🧠 Lembrete Quiz", lembreteGeral:"📢 Aviso Geral" };

@@ -28,8 +28,15 @@ export default function AutoAvaliacao({ user, data }) {
         date, action: `Concluiu a Autoavaliação com a Teresa`, ts: Date.now(), xp: 30
       }];
 
-      const cicloSnap = await getDoc(doc(db, "config", "autoCiclo"));
-      const ciclo = cicloSnap.exists() ? cicloSnap.data() : null;
+      // O ciclo em que ESTA ronda abriu para este jovem. Quem entrega tarde
+      // fica arquivado no ciclo certo, e não no que entretanto começou.
+      let ciclo = (uData.autoCicloId != null)
+        ? { id: uData.autoCicloId, label: uData.autoCicloLabel }
+        : null;
+      if (!ciclo) {
+        const cicloSnap = await getDoc(doc(db, "config", "autoCiclo"));
+        ciclo = cicloSnap.exists() ? cicloSnap.data() : null;
+      }
       // Um só setDoc com merge (cria o doc se não existir — evita "no document to update").
       await setDoc(doc(db, "userData", user.username), {
         autoSaved: true, autoDate: date, autoNewRound: false, history: newHistory, weekXp: increment(30),
