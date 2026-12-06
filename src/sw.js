@@ -59,7 +59,10 @@ self.addEventListener('notificationclick', e => {
     for (const j of janelas) {
       if (j.url.includes('/eu/')) {
         if ('focus' in j) { await j.focus(); }
-        if ('navigate' in j && destino !== j.url) { try { await j.navigate(destino); } catch (_) {} }
+        // Navega SEMPRE, mesmo que seja para o mesmo sítio: navegar recarrega a
+        // página, e é isso que faz a pessoa apanhar a versão nova da app. Antes,
+        // quem tocasse na notificação com a app já aberta ficava na versão velha.
+        if ('navigate' in j) { try { await j.navigate(destino); } catch (_) {} }
         return;
       }
     }
