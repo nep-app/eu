@@ -31,6 +31,11 @@ export default function HomeVotacoes({ user }) {
   }, []);
 
   async function votar(pollId, opcao) {
+    // Marcar uma opção NÃO fecha a votação. Antes, o cartão passava logo à
+    // vista-resumo e, para marcar a segunda data, era preciso ir a "Alterar" —
+    // o que fazia um Doodle parecer de escolha única. Agora fica aberto até
+    // carregarem em "OK ✓".
+    setAbertos(prev => new Set(prev).add(pollId));
     // Votação a fingir (demo): muda só o estado local, não escreve nada.
     if (pollId === "demo_poll") {
       setDemoVotes(prev => {
@@ -85,6 +90,7 @@ export default function HomeVotacoes({ user }) {
 
   // Opção «Outros»: o jovem escreve uma opção nova e vota nela.
   async function submeterOutro(pollId) {
+    setAbertos(prev => new Set(prev).add(pollId));
     const poll = polls.find(p => p.id === pollId);
     const t = (outroTexto[pollId] || "").trim();
     if (!poll || !t) return;
