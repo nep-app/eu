@@ -219,6 +219,23 @@ export default function AdminVotacoes() {
       targetUsers: editTargetUsers.length === JEEP_8.length ? [] : editTargetUsers,
       imagem: editImagem || "",
     });
+
+    // Quem foi ACRESCENTADO nesta edição é avisado — senão a votação aparecia-lhes
+    // sem nada que o dissesse, e podiam nunca dar por ela. Quem já lá estava não
+    // recebe nada outra vez.
+    const todos  = JEEP_8.map(j => j.username);
+    const antes  = (poll.targetUsers && poll.targetUsers.length) ? poll.targetUsers : todos;
+    const depois = editTargetUsers.length === JEEP_8.length ? todos : editTargetUsers;
+    const novos  = depois.filter(u => !antes.includes(u));
+    if (novos.length) {
+      await Promise.all(novos.map(u =>
+        addDoc(collection(db, "notifications", u, "items"), {
+          from:"teresa", text:`🗳️ Foste incluído/a numa votação: ${editTitulo.trim()}`,
+          date:nowFull(), read:false, ts:Date.now(), push:false,
+        })
+      ));
+      aviso(`Guardado. Avisei: ${novos.map(u => JEEP_8.find(j => j.username === u)?.name || u).join(", ")}`);
+    }
     setEditId(null);
   }
 
