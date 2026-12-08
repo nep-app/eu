@@ -39,6 +39,19 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
     // um telemóvel de outra pessoa ficou a receber os avisos dele (acontecia
     // quando se entrava com a conta dele num aparelho emprestado).
     const [aLimparPush, setALimparPush] = useState(false);
+    // Quantos aparelhos estão registados para receber os pushes desta pessoa.
+    // Serve para perceber de onde vêm avisos que chegam a quem não devia.
+    const [aparelhos, setAparelhos] = useState(null);
+    useEffect(() => {
+      let vivo = true;
+      getDoc(doc(db, "fcmTokens", username))
+        .then(sn => { if (!vivo) return;
+          const t = sn.exists() ? (sn.data().tokens || {}) : {};
+          setAparelhos(Object.entries(t).map(([id, v]) => ({ id, quando: v?.updatedAt || 0 })));
+        })
+        .catch(() => { if (vivo) setAparelhos([]); });
+      return () => { vivo = false; };
+    }, [username, aLimparPush]);
     async function limparAparelhosPush() {
       if (!window.confirm(`Limpar os aparelhos de push de ${username}?\n\nOs avisos deixam de chegar ao telemóvel dele até ele voltar a ativar em Perfil → Notificações. As notificações dentro da app continuam a aparecer.`)) return;
       setALimparPush(true);
@@ -657,9 +670,18 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               <div style={{ padding:"10px 12px", background:"rgba(0,0,0,0.2)", borderRadius:12 }}>
                 <div style={{ fontSize:12, fontWeight:800, marginBottom:2 }}>🔔 Aparelhos de notificações</div>
                 <div style={{ fontSize:10, color:"#64748b", marginBottom:8, lineHeight:1.45 }}>
-                  Se os avisos deste jovem estiverem a chegar ao telemóvel de outra pessoa (por ter
-                  entrado com a conta dele nesse aparelho), limpa aqui. Ele volta a ativar no Perfil.
+                  {aparelhos === null ? "A ver os aparelhos…"
+                    : aparelhos.length === 0
+                      ? "Nenhum aparelho ligado — os pushes DESTE jovem não chegam a telemóvel nenhum. Ele tem de ativar em Perfil → Notificações."
+                      : `${aparelhos.length} aparelho${aparelhos.length > 1 ? "s" : ""} a receber os avisos dele${aparelhos.length > 1 ? " — se ele só tem um telemóvel, há aqui um que não é dele" : ""}.`}
                 </div>
+                {aparelhos && aparelhos.length > 0 && (
+                  <div style={{ fontSize:10, color:"#475569", marginBottom:8 }}>
+                    {aparelhos.map(a => (
+                      <div key={a.id}>• {a.id}{a.quando ? ` — ligado em ${fmtDate(new Date(a.quando).toISOString().slice(0,10))}` : ""}</div>
+                    ))}
+                  </div>
+                )}
                 <button onClick={limparAparelhosPush} disabled={aLimparPush}
                   style={{ ...BTN_RESET, padding:"6px 12px" }}>
                   {aLimparPush ? "A limpar..." : "Limpar aparelhos"}
