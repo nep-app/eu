@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { onSnapshot, doc, collection } from "firebase/firestore";
-import { db, registarPushNotifications } from "./firebase.js";
+import { db, registarPushNotifications, revalidarPush } from "./firebase.js";
 import { BG, CYN, BLUE, PRP, TXT_MUT } from "./theme.jsx";
 import { SPECIAL_USERS } from "./data.js";
 import { processarLoginStreak } from "./streak.js";
@@ -99,6 +99,15 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
   // (nunca regista um segundo), e falha em silêncio se algo não suportar.
   useEffect(() => {
     if (user) registarPushNotifications(user.username);
+  }, [user]);
+
+  // E outra vez sempre que a app volta ao ecrã, caso o token tenha caducado
+  // enquanto ela esteve fechada.
+  useEffect(() => {
+    if (!user) return;
+    const aoVoltar = () => { if (document.visibilityState === "visible") revalidarPush(user.username); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
   }, [user]);
 
   // Streak de ENTRADAS — corre uma vez por abertura da app. Só jovens reais

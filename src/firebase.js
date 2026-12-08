@@ -103,6 +103,23 @@ export async function removerPushDesteAparelho(username) {
   } catch (_) { /* sair nunca pode falhar por causa disto */ }
 }
 
+// O token de um aparelho não é eterno: o browser troca-o de tempos a tempos.
+// Se isso acontecer enquanto a app está fechada, o token guardado deixa de
+// servir e os pushes param — sem ninguém dar por nada, porque a app continua a
+// funcionar. Para evitar isso, revalidamos sempre que a app volta ao ecrã (no
+// máximo uma vez por dia, para não andar a escrever à toa).
+export async function revalidarPush(username) {
+  if (!username) return;
+  try {
+    const chave = `pushRevalidado_${username}`;
+    const ultimo = Number(localStorage.getItem(chave) || 0);
+    if (Date.now() - ultimo < 24 * 60 * 60 * 1000) return;
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const res = await registarPushNotifications(username);
+    if (res?.ok) localStorage.setItem(chave, String(Date.now()));
+  } catch (_) { /* nunca estraga nada se falhar */ }
+}
+
 // Pede permissão e guarda o token FCM para este username — chamado tanto
 // pelo JovensApp (jovens + conta teresa) como pelo TeresaAdmin (conta admin),
 // que são componentes completamente separados. Devolve { ok, reason } para

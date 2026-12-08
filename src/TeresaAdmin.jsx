@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { collection, onSnapshot, doc, getDoc, setDoc, query, orderBy } from "firebase/firestore";
-import { db, registarPushNotifications } from "./firebase.js";
+import { db, registarPushNotifications, revalidarPush } from "./firebase.js";
 import { BG, CYN, AppIcon } from "./theme.jsx";
 import { upd, getWeekKey, nowLabel, ALLOWED_USERNAMES, JEEP_LIST, SPECIAL_USERS } from "./data.js";
 
@@ -40,6 +40,13 @@ export default function TeresaAdmin({ user, onLogout }) {
   // próprio registo (é aqui que o telemóvel da Teresa fica a "ouvir").
   useEffect(() => {
     if (user) registarPushNotifications(user.username);
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const aoVoltar = () => { if (document.visibilityState === "visible") revalidarPush(user.username); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
   }, [user]);
 
   useEffect(() => {
