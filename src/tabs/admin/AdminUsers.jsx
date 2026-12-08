@@ -35,6 +35,21 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
 
     // Repor a password: a nova é temporária — a app obriga o jovem a escolher
     // outra assim que entrar (a Cloud Function marca isso).
+    // Limpa os aparelhos onde este jovem tem o push ligado. Serve para quando
+    // um telemóvel de outra pessoa ficou a receber os avisos dele (acontecia
+    // quando se entrava com a conta dele num aparelho emprestado).
+    const [aLimparPush, setALimparPush] = useState(false);
+    async function limparAparelhosPush() {
+      if (!window.confirm(`Limpar os aparelhos de push de ${username}?\n\nOs avisos deixam de chegar ao telemóvel dele até ele voltar a ativar em Perfil → Notificações. As notificações dentro da app continuam a aparecer.`)) return;
+      setALimparPush(true);
+      try {
+        await setDoc(doc(db, "fcmTokens", username), { tokens: {} }, { merge: false });
+        aviso("Aparelhos limpos. Pede-lhe para voltar a ativar as notificações no Perfil.");
+      } catch (e) {
+        aviso("Erro: " + (e?.message || e));
+      } finally { setALimparPush(false); }
+    }
+
     async function reporPassword() {
       const pw = novaPass.trim();
       if (pw.length < 6) return aviso("A password temporária tem de ter pelo menos 6 caracteres.");
@@ -636,6 +651,19 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
                   <button onClick={reporPassword} disabled={aRepor}
                     style={{ ...BTN_RESET, padding:"6px 12px" }}>{aRepor ? "A repor..." : "Repor"}</button>
                 </div>
+              </div>
+
+              {/* APARELHOS DE PUSH */}
+              <div style={{ padding:"10px 12px", background:"rgba(0,0,0,0.2)", borderRadius:12 }}>
+                <div style={{ fontSize:12, fontWeight:800, marginBottom:2 }}>🔔 Aparelhos de notificações</div>
+                <div style={{ fontSize:10, color:"#64748b", marginBottom:8, lineHeight:1.45 }}>
+                  Se os avisos deste jovem estiverem a chegar ao telemóvel de outra pessoa (por ter
+                  entrado com a conta dele nesse aparelho), limpa aqui. Ele volta a ativar no Perfil.
+                </div>
+                <button onClick={limparAparelhosPush} disabled={aLimparPush}
+                  style={{ ...BTN_RESET, padding:"6px 12px" }}>
+                  {aLimparPush ? "A limpar..." : "Limpar aparelhos"}
+                </button>
               </div>
 
               {/* XP DIRETO */}

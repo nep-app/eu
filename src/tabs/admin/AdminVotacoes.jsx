@@ -193,6 +193,25 @@ export default function AdminVotacoes() {
     setEditImagem(poll.imagem || "");
   }
 
+  // Lembra só quem ainda não votou nesta votação. Os votos são guardados pelo
+  // NOME de cada um, por isso a correspondência faz-se pelo nome.
+  async function lembrarQuemFalta(poll) {
+    const convidados = (poll.targetUsers && poll.targetUsers.length)
+      ? JEEP_8.filter(j => poll.targetUsers.includes(j.username))
+      : JEEP_8;
+    const jaVotaram = new Set(Object.values(poll.votes || {}).flat());
+    const faltam = convidados.filter(j => !jaVotaram.has(j.name));
+    if (faltam.length === 0) { aviso("Já votaram todos. 🎉"); return; }
+    if (!window.confirm(`Lembrar ${faltam.length === 1 ? "1 pessoa" : faltam.length + " pessoas"} que ainda não votaram?\n\n${faltam.map(j => j.name).join(", ")}\n\nRecebem notificação na app e no telemóvel.`)) return;
+    await Promise.all(faltam.map(j =>
+      addDoc(collection(db, "notifications", j.username, "items"), {
+        from:"teresa", text:`🗳️ Lembrete: ainda não votaste em "${poll.title}"`,
+        date:nowFull(), read:false, ts:Date.now(), push:true,
+      })
+    ));
+    aviso(`Lembrete enviado a: ${faltam.map(j => j.name).join(", ")}`);
+  }
+
   async function guardarEdicao(poll) {
     // Mantém a posição de cada opção: assim, mudar o título/descrição (ex.: dividir
     // um texto em título + descrição) NÃO perde os votos atuais (remapeados por índice).
@@ -603,6 +622,12 @@ export default function AdminVotacoes() {
                     background:"rgba(255,255,255,0.07)", border:"1px solid rgba(255,255,255,0.12)",
                     color:"#fff", borderRadius:8, padding:"4px 10px", fontSize:11, cursor:"pointer", fontWeight:700,
                   }}>{poll.active ? "Fechar" : "Reabrir"}</button>
+                  {poll.active && (
+                    <button onClick={() => lembrarQuemFalta(poll)} title="Avisar só quem ainda não votou" style={{
+                      background:"rgba(251,191,36,0.12)", border:"1px solid rgba(251,191,36,0.35)", color:"#fbbf24",
+                      borderRadius:8, padding:"4px 10px", fontSize:11, fontWeight:800, cursor:"pointer",
+                    }}>🔔 Lembrar quem falta</button>
+                  )}
                   <button onClick={() => apagarNotificacoesResultado(poll)} title="Apagar as notificações do resultado da app dos jovens" style={{
                     background:"rgba(251,191,36,0.1)", border:"1px solid rgba(251,191,36,0.3)",
                     color:"#fbbf24", borderRadius:8, padding:"4px 10px", fontSize:11, cursor:"pointer", fontWeight:700,

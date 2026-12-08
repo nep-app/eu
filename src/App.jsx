@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, fetchSignInMethodsForEmail, updatePassword } from "firebase/auth";
 import { doc, setDoc, onSnapshot, arrayUnion, deleteDoc, updateDoc, deleteField } from "firebase/firestore";
-import { auth, db } from "./firebase.js";
+import { auth, db, removerPushDesteAparelho } from "./firebase.js";
 import { AppIcon, BG, CYN } from "./theme.jsx";
 import { ALLOWED_USERNAMES, BLOCKED_USERNAMES, USERS, nowLabel, GDPR_TEXT } from "./data.js";
 import TeresaAdmin from "./TeresaAdmin.jsx";
@@ -188,6 +188,9 @@ export default function App() {
   }
 
   async function doLogout() {
+    // Primeiro tira o push deste aparelho (senão continuava a receber os avisos
+    // desta pessoa mesmo depois de outra entrar aqui).
+    await removerPushDesteAparelho(user?.username);
     await signOut(auth);
     setUser(null); setScreen("login"); setUIn(""); setPIn("");
   }

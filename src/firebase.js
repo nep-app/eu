@@ -80,6 +80,29 @@ function idDispositivo(token) {
   return "d" + (h >>> 0).toString(36);
 }
 
+// Ao sair da conta, tira o token DESTE aparelho da ficha de quem está a sair.
+// Sem isto, um telemóvel onde alguém entrou uma vez continuava a receber os
+// pushes dessa pessoa para sempre — mesmo com outra conta a usar o aparelho.
+export async function removerPushDesteAparelho(username) {
+  if (!username) return;
+  try {
+    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+    if (!vapidKey) return;
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;   // nunca ativou aqui: nada a tirar
+    const swReg = await navigator.serviceWorker.getRegistration();
+    if (!swReg) return;
+    const messaging = await getMessagingInstance();
+    if (!messaging) return;
+    const { getToken } = await import("firebase/messaging");
+    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: swReg });
+    if (!token) return;
+    await setDoc(doc(db, "fcmTokens", username), {
+      tokens: { [idDispositivo(token)]: deleteField() },
+    }, { merge: true });
+  } catch (_) { /* sair nunca pode falhar por causa disto */ }
+}
+
 // Pede permissão e guarda o token FCM para este username — chamado tanto
 // pelo JovensApp (jovens + conta teresa) como pelo TeresaAdmin (conta admin),
 // que são componentes completamente separados. Devolve { ok, reason } para
