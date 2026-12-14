@@ -533,15 +533,26 @@ function AutoavAdmin({ allShared }) {
   }
 
   const rondasAntigas = useMemo(() => {
-    // Uma ronda por MÊS, pelo mês em que a RESPOSTA foi dada — que é a data
-    // que aparece ao lado de cada entrada. Antes agrupava-se pelo mês em que a
-    // ronda tinha sido LANÇADA, e como os lançamentos não caem certinhos no
-    // início do mês, uma resposta de outubro ia parar à ronda de setembro ou de
-    // novembro. Só muda a forma de mostrar — os dados guardados não são tocados.
+    // A ronda é sempre pedida no INÍCIO de um mês e é sobre o MÊS ANTERIOR.
+    // Por isso a ronda chama-se pelo mês avaliado, não pelo mês em que foi
+    // pedida nem pelo mês em que cada um respondeu (há quem responda tarde).
+    // Só muda a forma de mostrar — os dados guardados não são tocados.
+    const mesAnterior = (mes, ano) => mes === 0 ? [11, ano - 1] : [mes - 1, ano];
+    const doRotulo = txt => {                       // "Nov 2026" -> [10, 2026]
+      const m = /^([A-Z][a-z]{2}) (\d{4})$/.exec(txt || "");
+      if (!m) return null;
+      const i = MTHS.indexOf(m[1]);
+      return i < 0 ? null : [i, Number(m[2])];
+    };
     const mesDe = entry => {
-      if (entry.ts) { const d = new Date(entry.ts); return MTHS[d.getMonth()] + " " + d.getFullYear(); }
-      if (/^[A-Z][a-z]{2} \d{4}$/.test(entry.date || "")) return entry.date;
-      if (entry.cicloLabel) return entry.cicloLabel;
+      // 1.º: o mês em que a ronda foi pedida (menos um) — é o mês avaliado.
+      const pedida = doRotulo(entry.cicloLabel);
+      if (pedida) { const [m, a] = mesAnterior(pedida[0], pedida[1]); return MTHS[m] + " " + a; }
+      // 2.º: sem registo da ronda (entradas antigas), vale o mês da resposta
+      // menos um, pela mesma regra: pede-se no início do mês seguinte.
+      if (entry.ts) { const d = new Date(entry.ts); const [m, a] = mesAnterior(d.getMonth(), d.getFullYear()); return MTHS[m] + " " + a; }
+      const peloTexto = doRotulo(entry.date);
+      if (peloTexto) { const [m, a] = mesAnterior(peloTexto[0], peloTexto[1]); return MTHS[m] + " " + a; }
       return entry.week || "Sem data";
     };
     const assinatura = e => JSON.stringify([e.scores || {}, e.notas || {}]);
@@ -667,7 +678,10 @@ function AutoavAdmin({ allShared }) {
                   color:"#e2e8f0", padding:"12px 14px", cursor:"pointer",
                   display:"flex", justifyContent:"space-between", alignItems:"center",
                 }}>
-                  <span style={{ fontSize:13, fontWeight:700 }}>Ronda · {ronda.label}</span>
+                  <span style={{ fontSize:13, fontWeight:700 }}>
+                    Ronda · {ronda.label}
+                    <span style={{ fontSize:10, fontWeight:600, color:"#475569" }}> (avaliação desse mês)</span>
+                  </span>
                   <span style={{ fontSize:10, color:"#475569" }}>{entregaram}/{JEEP_8.length} entregaram {histOpen === ronda.chave ? "▲" : "▼"}</span>
                 </button>
                 {histOpen === ronda.chave && (
