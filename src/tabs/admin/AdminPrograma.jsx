@@ -533,26 +533,29 @@ function AutoavAdmin({ allShared }) {
   }
 
   const rondasAntigas = useMemo(() => {
-    // Uma ronda por MÊS (a autoavaliação é mensal). Entradas com ciclo usam o
-    // mês do lançamento; as antigas (sem ciclo) usam o mês em que foram feitas.
-    // Só muda a forma de mostrar — os dados guardados não são tocados.
+    // Uma ronda por MÊS, pelo mês em que a RESPOSTA foi dada — que é a data
+    // que aparece ao lado de cada entrada. Antes agrupava-se pelo mês em que a
+    // ronda tinha sido LANÇADA, e como os lançamentos não caem certinhos no
+    // início do mês, uma resposta de outubro ia parar à ronda de setembro ou de
+    // novembro. Só muda a forma de mostrar — os dados guardados não são tocados.
     const mesDe = entry => {
-      if (entry.cicloLabel) return entry.cicloLabel;
       if (entry.ts) { const d = new Date(entry.ts); return MTHS[d.getMonth()] + " " + d.getFullYear(); }
       if (/^[A-Z][a-z]{2} \d{4}$/.test(entry.date || "")) return entry.date;
+      if (entry.cicloLabel) return entry.cicloLabel;
       return entry.week || "Sem data";
     };
     const assinatura = e => JSON.stringify([e.scores || {}, e.notas || {}]);
     const map = {};
     JEEP_8.forEach(j => {
       const hist = [...(allShared[j.username]?.autoAvaliacaoHistorico || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-      let ultima = null;
+      const jaVistas = new Set();
       hist.forEach(entry => {
-        // Cada lançamento guarda uma cópia das respostas anteriores: se for
-        // igual à entrada anterior deste jovem, é cópia — não se repete.
+        // Cada lançamento antigo guardava uma cópia das respostas anteriores.
+        // Se as notas e os textos forem iguais a algo que esta pessoa já tinha
+        // entregue, é cópia — mostra-se uma vez só.
         const sig = assinatura(entry);
-        if (sig === ultima) return;
-        ultima = sig;
+        if (jaVistas.has(sig)) return;
+        jaVistas.add(sig);
         const chave = mesDe(entry);
         if (!map[chave]) map[chave] = { chave, label: chave, users: {}, maxTs: 0 };
         (map[chave].users[j.username] ||= []).unshift(entry); // mais recente primeiro
