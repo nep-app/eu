@@ -555,18 +555,13 @@ function AutoavAdmin({ allShared }) {
       if (peloTexto) { const [m, a] = mesAnterior(peloTexto[0], peloTexto[1]); return MTHS[m] + " " + a; }
       return entry.week || "Sem data";
     };
-    const assinatura = e => JSON.stringify([e.scores || {}, e.notas || {}]);
     const map = {};
     JEEP_8.forEach(j => {
       const hist = [...(allShared[j.username]?.autoAvaliacaoHistorico || [])].sort((a, b) => (a.ts || 0) - (b.ts || 0));
-      const jaVistas = new Set();
       hist.forEach(entry => {
-        // Cada lançamento antigo guardava uma cópia das respostas anteriores.
-        // Se as notas e os textos forem iguais a algo que esta pessoa já tinha
-        // entregue, é cópia — mostra-se uma vez só.
-        const sig = assinatura(entry);
-        if (jaVistas.has(sig)) return;
-        jaVistas.add(sig);
+        // NÃO se esconde nada por ter o mesmo texto de outra entrada: alguém
+        // pode responder o mesmo duas vezes, e esconder uma dessas respostas
+        // fazia desaparecer uma entrega verdadeira do mês a que pertencia.
         const chave = mesDe(entry);
         if (!map[chave]) map[chave] = { chave, label: chave, users: {}, maxTs: 0 };
         (map[chave].users[j.username] ||= []).unshift(entry); // mais recente primeiro
