@@ -144,7 +144,10 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
       if (launchType === "auto") {
         const uData = allShared[u] || {};
         const writes = [];
-        if (uData.autoSaved || Object.keys(uData.dScores || {}).length > 0) {
+        // Só se arquiva aqui o que ficou POR ENTREGAR. O que foi entregue já
+        // foi arquivado na própria entrega; arquivar outra vez criava uma
+        // segunda linha igual, com a data do lançamento, no histórico.
+        if (!uData.autoSaved && Object.keys(uData.dScores || {}).length > 0) {
           writes.push(updateDoc(doc(db, "userData", u), { autoAvaliacaoHistorico: arrayUnion(buildAutoavEntry(uData, cicloAntigo)) }));
         }
         writes.push(setDoc(doc(db, "userData", u), {

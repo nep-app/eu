@@ -612,7 +612,15 @@ function AutoavAdmin({ allShared }) {
               </div>
               <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                 <span style={{ fontSize:11, fontWeight:800, color: uData.autoSaved ? CYN : "#475569" }}>
-                  {uData.autoSaved ? `✓ Entregue ${uData.autoDate||""}` : hasData ? "Iniciada (não entregue)" : "Pendente"}
+                  {uData.autoSaved
+                    ? `✓ Entregue ${uData.autoDate||""}`
+                    : hasData ? "Iniciada (não entregue)" : "Pendente nesta ronda"}
+                  {!uData.autoSaved && (() => {
+                    const e = (uData.history || [])
+                      .filter(h => (h.action || "").toLowerCase().includes("autoavalia"))
+                      .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+                    return e ? <span style={{ color:"#64748b", fontWeight:600 }}> · última: {e.ts ? new Date(e.ts).toLocaleDateString("pt-PT") : e.date}</span> : null;
+                  })()}
                 </span>
                 {uData.autoSaved && (
                   <button onClick={() => setFbOpen(p => ({ ...p, [j.username]: !p[j.username] }))}

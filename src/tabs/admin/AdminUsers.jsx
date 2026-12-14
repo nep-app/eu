@@ -15,6 +15,15 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
     const weekMedals    = (medalDoc.weekKey === weekKey ? medalDoc.week : []) || [];
     const allTimeMedals = [...new Set([...(medalDoc.allTime || []), ...(uData.streakMedals || [])])];
     const publicHistory = (uData.history || []).filter(h => !h.private);
+    // Última vez que esta pessoa ENTREGOU uma autoavaliação (seja de que ronda
+    // for). Vem do histórico de ações, que é escrito na própria entrega.
+    const ultimaAutoav = (() => {
+      const e = (uData.history || [])
+        .filter(h => (h.action || "").toLowerCase().includes("autoavalia"))
+        .sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+      if (!e) return null;
+      return e.ts ? new Date(e.ts).toLocaleDateString("pt-PT") : (e.date || null);
+    })();
     // O XP soma o histórico TODO, incluindo as entradas privadas (a Satisfação
     // vale 30 XP e é privada) — senão este número não batia certo com o
     // ranking do Geral nem com o que o jovem vê no perfil dele.
@@ -743,7 +752,18 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom: uData.autoSaved ? 10 : 0 }}>
                   <div>
                     <div style={{ fontSize:12, fontWeight:800 }}>Autoavaliação</div>
-                    <div style={{ fontSize:10, color:"#64748b" }}>{uData.autoSaved ? `Entregue em ${uData.autoDate||"?"}` : Object.keys(uData.dScores||{}).length > 0 ? "Iniciada (não submetida)" : "Ainda não submetida"}</div>
+                    <div style={{ fontSize:10, color:"#64748b" }}>
+                      {uData.autoSaved
+                        ? `Entregue em ${uData.autoDate||"?"}`
+                        : Object.keys(uData.dScores||{}).length > 0
+                          ? "Iniciada (não submetida)"
+                          : "Por entregar nesta ronda"}
+                      {/* A ronda atual não é a história toda: dizer quando foi a última
+                          entrega evita parecer que a pessoa nunca fez nada. */}
+                      {!uData.autoSaved && ultimaAutoav && (
+                        <span style={{ color:"#94a3b8" }}> · última entrega: {ultimaAutoav}</span>
+                      )}
+                    </div>
                   </div>
                   {(uData.autoSaved || Object.keys(uData.dScores||{}).length > 0) && <button onClick={() => resetAutoavaliacao(username)} style={BTN_RESET}>Repor</button>}
                 </div>
@@ -933,7 +953,7 @@ export default function AdminUsers({ amMedals, setAmMedals, allShared, weekStart
   async function resetAutoavaliacao(username) {
     if (!window.confirm("Repor a autoavaliação? O jovem poderá submeter de novo. A versão atual fica guardada no histórico.")) return;
     const uData = allShared[username] || {};
-    if (uData.autoSaved || Object.keys(uData.dScores || {}).length > 0) {
+    if (!uData.autoSaved && Object.keys(uData.dScores || {}).length > 0) {
       await updateDoc(doc(db, "userData", username), {
         autoAvaliacaoHistorico: arrayUnion({
           week: getWeekKey(), scores: uData.dScores || {},
