@@ -80,8 +80,9 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
   async function enviarResposta() {
     const corpo = conteudoDaResposta();
     const temMedia = !!ficheiro;
-    // Voz e foto/vídeo valem por si; os outros formatos precisam de conteúdo.
-    if ((!corpo.text && !temMedia) || aEnviar) return;
+    // Voz e foto/vídeo valem por si (a legenda da foto é opcional); os outros
+    // formatos precisam de conteúdo.
+    if (!podeEnviar || aEnviar) return;
     setAEnviar(true);
     try {
       // Áudio e foto/vídeo vão para o Storage, na pasta do fórum.
@@ -93,7 +94,7 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
         mediaTipo = ficheiro.type.startsWith("video/") ? "video" : ficheiro.type.startsWith("audio/") ? "audio" : "image";
       }
       const dados = {
-        text: corpo.text, tipo: temMedia ? mediaTipo : aba,
+        text: corpo.text, tipo: temMedia ? mediaTipo : mantemMedia ? minha.tipo : aba,
         ...(corpo.palavras ? { palavras: corpo.palavras } : {}),
         ...(corpo.estrelas ? { estrelas: corpo.estrelas } : {}),
         ...(media ? { media } : {}),
@@ -169,7 +170,11 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
     await updateDoc(ref, { [`respostas.${r.username}.comentarios`]: arrayRemove(c) });
   }
 
-  const podeEnviar = !!(conteudoDaResposta().text || ficheiro);
+  // Ao editar uma resposta com foto/vídeo, a que já lá está fica se não se
+  // escolher outra — dá para mudar só a legenda.
+  const mantemMedia = !!(editar && aba === "media" && !ficheiro && minha?.media && ["image", "video"].includes(minha.tipo));
+  // No separador da foto, a legenda sozinha não chega: tem de haver foto/vídeo.
+  const podeEnviar = aba === "media" ? !!(ficheiro || mantemMedia) : !!(conteudoDaResposta().text || ficheiro);
 
   return (
     <div style={{ marginTop:12, padding:"12px 12px 4px", borderRadius:14, background:"rgba(50,199,255,0.06)", border:`1px solid ${CYN}30` }}>
@@ -257,6 +262,12 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
               {previewURL && ficheiro && ficheiro.type.startsWith("video/") && (
                 <video src={previewURL} controls style={{ width:"100%", borderRadius:12, marginTop:8 }} />
               )}
+              {mantemMedia && (
+                <div style={{ fontSize:11, color:TXT_MUT, marginTop:6 }}>Se não escolheres outra, fica a que já enviaste.</div>
+              )}
+              <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={2}
+                placeholder="Escreve uma legenda (opcional)…"
+                style={{ ...INP, width:"100%", resize:"vertical", marginTop:8, marginBottom:0, fontSize:13 }} />
             </div>
           )}
 
@@ -316,8 +327,11 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
                 <>
                   <button onClick={() => {
                     setEditar(true);
-                    setAba(formatos.includes(r.tipo) ? r.tipo : formatos[0]);
-                    setTexto(r.tipo === "texto" || !r.tipo ? (r.text || "") : "");
+                    // Foto e vídeo gravam-se como "image"/"video", mas o separador é "media".
+                    const ehFoto = r.tipo === "image" || r.tipo === "video";
+                    const separador = ehFoto ? "media" : r.tipo;
+                    setAba(formatos.includes(separador) ? separador : formatos[0]);
+                    setTexto(r.tipo === "texto" || !r.tipo || ehFoto ? (r.text || "") : "");
                     setPalavras(r.palavras && r.palavras.length === 3 ? r.palavras : ["", "", ""]);
                     setEstrelas(r.estrelas || 0);
                     setFicheiro(null); setPreviewURL(null);
