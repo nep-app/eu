@@ -24,7 +24,9 @@ export function publishAtDe(dataStr, slot) {
 //  - onAgendado?: () => void                 (limpar o formulário após agendar)
 //  - editorConteudo?: (draft, update) => JSX   (opcional; permite editar o CONTEÚDO
 //      de um agendado. `draft` é uma cópia do payload; `update(patch)` funde patch no draft)
-export default function Agendador({ tipo, construirPayload, publicarJa, rotuloJa, rotuloItem, onAgendado, editorConteudo, publicarPayload }) {
+//  - validarConteudo?: (draft) => boolean      (opcional; false impede guardar a edição,
+//      mostrando o próprio alerta)
+export default function Agendador({ tipo, construirPayload, publicarJa, rotuloJa, rotuloItem, onAgendado, editorConteudo, validarConteudo, publicarPayload }) {
   const [agendar, setAgendar] = useState(false);
   const [agData, setAgData]   = useState("");
   const [agSlot, setAgSlot]   = useState("09:00");
@@ -85,8 +87,14 @@ export default function Agendador({ tipo, construirPayload, publicarJa, rotuloJa
     setEditId(null);
   }
   async function guardarConteudo(id) {
-    await updateDoc(doc(db, "agendados", id), { payload: cDraft });
-    setEditCId(null); setCDraft(null);
+    if (validarConteudo && !validarConteudo(cDraft)) return;
+    try {
+      await updateDoc(doc(db, "agendados", id), { payload: cDraft });
+      setEditCId(null); setCDraft(null);
+      aviso("Alterações guardadas ✅");
+    } catch (e) {
+      aviso("Erro ao guardar: " + (e?.message || e));
+    }
   }
 
   // Publica JÁ um agendado (com a info que lá está) e tira-o dos agendados.

@@ -434,5 +434,5 @@ export const FORMATOS_PERGUNTA = [
   ["3palavras", "🔤 3 palavras"],
   ["audio",     "🎤 Voz"],
   ["rating",    "⭐ Avaliação"],
-  ["media",     "📷 Foto/vídeo"],
+  ["media",     "📷 Foto/vídeo + texto"],
 ];

@@ -603,6 +603,65 @@ export default function AdminMural({ only = null }) {
                   ...(fPergunta ? { pergunta: true, ocultarAteResponder: fOcultar, formatos: fFormatos.length ? fFormatos : ["texto"] } : {}) };
               }}
               rotuloItem={p => `${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}#${p.canal}: ${p.texto}`}
+              validarConteudo={p => {
+                if ((p.texto || "").trim()) return true;
+                aviso("Escreve algo para publicar."); return false;
+              }}
+              editorConteudo={(d, up) => {
+                const fmts = d.formatos?.length ? d.formatos : ["texto"];
+                const linha = { display:"flex", alignItems:"center", gap:8, marginBottom:8, fontSize:12, color:"#94a3b8", cursor:"pointer" };
+                const caixa = { accentColor:CYN, width:14, height:14 };
+                return (
+                  <>
+                    <textarea value={d.texto || ""} onChange={e => up({ texto: e.target.value })} rows={5}
+                      style={{ ...INP, width:"100%", resize:"vertical", marginBottom:8, fontSize:13 }} />
+                    <label style={linha}>
+                      <span style={{ fontWeight:800, flexShrink:0 }}>Canal:</span>
+                      <select value={d.canal} onChange={e => up({ canal: e.target.value })}
+                        style={{ flex:1, minWidth:0, padding:"8px 12px", borderRadius:12, background:"#0b1e38", color:"white", border:"1px solid rgba(255,255,255,0.1)", fontSize:12 }}>
+                        {CHANNELS.map(ch => <option key={ch.id} value={ch.id}>{ch.icon} {ch.label}</option>)}
+                      </select>
+                    </label>
+                    <label style={linha}>
+                      <input type="checkbox" checked={!!d.pergunta} style={caixa}
+                        onChange={() => up({ pergunta: !d.pergunta, formatos: fmts })} />
+                      ❓ É uma pergunta
+                    </label>
+                    {d.pergunta && (
+                      <div style={{ marginLeft:18 }}>
+                        <label style={linha}>
+                          <input type="checkbox" checked={!!d.ocultarAteResponder} style={caixa}
+                            onChange={() => up({ ocultarAteResponder: !d.ocultarAteResponder })} />
+                          🙈 Só veem as respostas dos outros depois de responderem
+                        </label>
+                        <div style={{ fontSize:11, color:"#94a3b8", marginBottom:6 }}>Como é que podem responder?</div>
+                        <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:8 }}>
+                          {FORMATOS_PERGUNTA.map(([id, lbl]) => {
+                            const on = fmts.includes(id);
+                            return (
+                              <button key={id} type="button" onClick={() => {
+                                const novo = on ? fmts.filter(x => x !== id) : [...fmts, id];
+                                up({ formatos: novo.length ? novo : ["texto"] }); // nunca fica sem nenhum
+                              }} style={{
+                                fontSize:11, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"5px 10px",
+                                border: on ? `1.5px solid ${CYN}` : "1px solid rgba(255,255,255,0.1)",
+                                background: on ? "rgba(50,199,255,0.16)" : "rgba(255,255,255,0.03)",
+                                color: on ? CYN : "#94a3b8",
+                              }}>{lbl}</button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {!d.target && (
+                      <label style={linha}>
+                        <input type="checkbox" checked={!!d.push} onChange={() => up({ push: !d.push })} style={caixa} />
+                        🔔 Enviar também como notificação push
+                      </label>
+                    )}
+                  </>
+                );
+              }}
               onAgendado={() => { setFPost(""); setMediaFiles([]); setPushForumPost(false); setFTarget("all"); setFPergunta(false); setFOcultar(false); setFFormatos(["texto"]); }}
             />
             {channel === "anuncios" && (
