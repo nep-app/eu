@@ -238,6 +238,22 @@ npm run dev     # desenvolvimento
 npm run build   # produção (dist/)
 ```
 
+### Modo de teste (entrar na app sem tocar nos dados verdadeiros)
+
+```bash
+npm run teste   # base de dados a fingir + app ligada a ela
+```
+
+- Arranca os emuladores do Firebase (auth, firestore, storage) e cria contas
+  inventadas: `demo`, `admin`, `teresa`, `carina` — password de todas: `teste123`.
+- A app liga-se **só** à base a fingir (projeto `demo-jeep`); não precisa de `.env`
+  nem de passwords verdadeiras. A base começa vazia a cada arranque.
+- O interruptor vive em `src/firebase.js` (`MODO_TESTE`) e só existe em
+  desenvolvimento (`import.meta.env.DEV`): **a app publicada nunca entra aqui**.
+- Usa `firebase-tools@14` (a versão seguinte exige Java 25). Não testa push nem
+  Cloud Functions.
+- Contas em `BLOCKED_USERNAMES` (ex.: nilton) não entram nem no modo de teste.
+
 - Push para `haha` → GitHub Actions faz build + deploy no Pages e deploy das
   Functions.
 - O job `deploy` (GitHub Pages) falha às vezes de forma **transitória**;

@@ -1,8 +1,18 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, browserLocalPersistence, setPersistence } from 'firebase/auth';
-import { getFirestore, doc, setDoc, deleteField, addDoc, collection } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
-const firebaseConfig = {
+import { getAuth, browserLocalPersistence, setPersistence, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator, doc, setDoc, deleteField, addDoc, collection } from 'firebase/firestore';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
+
+// MODO DE TESTE (`npm run teste`): a app liga-se a uma base de dados a fingir que
+// corre só na máquina onde se está a trabalhar — contas e dados inventados, nada
+// toca nos dados verdadeiros. Só existe em desenvolvimento (import.meta.env.DEV):
+// a app publicada nunca entra aqui, mesmo que alguém defina a variável.
+const MODO_TESTE = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === '1';
+
+const firebaseConfig = MODO_TESTE ? {
+  apiKey: 'teste', authDomain: 'localhost', projectId: 'demo-jeep',
+  storageBucket: 'demo-jeep.appspot.com', appId: 'teste',
+} : {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -13,9 +23,12 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+if (MODO_TESTE) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 setPersistence(auth, browserLocalPersistence);
 export const db = getFirestore(app);
+if (MODO_TESTE) connectFirestoreEmulator(db, '127.0.0.1', 8080);
 export const storage = getStorage(app);
+if (MODO_TESTE) connectStorageEmulator(storage, '127.0.0.1', 9199);
 
 // A conta demo NUNCA notifica o admin nem lhe envia mensagens de verdade — é uma
 // demonstração. Todos os envios para o admin passam por estas funções (ponto único).

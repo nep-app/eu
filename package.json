@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/gen-jogos.mjs && node scripts/gen-mediadores.mjs && node scripts/gen-situacoes-mediadores.mjs && vite build",
     "preview": "vite preview",
+    "teste": "node scripts/modo-teste.mjs",
     "gen:jogos": "node scripts/gen-jogos.mjs"
   },
   "dependencies": {
