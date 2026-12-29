@@ -314,23 +314,35 @@ async function enviarMensagem(payload) {
 
 // tipo "forum" — post no fórum + notificação (como AdminMural)
 async function publicarForum(payload) {
-  const { canal = "anuncios", texto, push = false, target = null, pergunta = false, ocultarAteResponder = false, formatos = ["texto"] } = payload || {};
+  const { canal = "anuncios", texto, push = false, target = null, pergunta = false, ocultarAteResponder = false, formatos = ["texto"], destaque = false } = payload || {};
   if (!texto) return;
   const agora = new Date();
-  await db.collection("forum").doc(canal).collection("posts").add({
+  const posts = db.collection("forum").doc(canal).collection("posts");
+  const novo = await posts.add({
     user: "Teresa (GO)", username: "admin", color: "#22d3ee",
     text: texto, media: null, time: fmtFull(agora), ts: Date.now(),
     reactions: {}, reactedBy: {}, replies: [],
     ...(target ? { target } : {}),
+    ...(destaque ? { destaque: true } : {}),
     ...(pergunta ? { pergunta: true, respostas: {}, formatos, ...(ocultarAteResponder ? { ocultarAteResponder: true } : {}) } : {}),
   });
+  // Só 1 destaque por canal (um post de teste só substitui outro de teste).
+  if (destaque) {
+    const antigos = await posts.where("destaque", "==", true).get();
+    await Promise.all(antigos.docs
+      .filter(d => d.id !== novo.id && (d.data().target || "all") === (target || "all"))
+      .map(d => d.ref.update({ destaque: false })));
+  }
   // Post de teste (só para uma pessoa) não notifica ninguém.
   if (target) return;
+  // Em destaque já aparece no Início: só serve para disparar a push (soPush).
+  if (destaque && !push) return;
   const preview = texto.substring(0, 80) + (texto.length > 80 ? "…" : "");
   await Promise.all(ALLOWED.filter(u => u !== "ricardo").map(u =>
     db.collection("notifications").doc(u).collection("items").add({
       from: "teresa", text: pergunta ? `❓ Teresa fez uma pergunta em ${canal}: "${preview}" — vai responder!` : `🌐 Teresa publicou em ${canal}: "${preview}"`,
       date: fmtFull(agora), read: false, ts: Date.now(), canal, push: !!push,
+      ...(destaque ? { soPush: true } : {}),
     })
   ));
 }

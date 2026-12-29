@@ -136,17 +136,18 @@ export default function AdminMural({ only = null }) {
     }, 0);
   }
 
-  // Tira o destaque de todos os outros anúncios (só 1 fica em destaque).
-  async function limparOutrosDestaques(exceptId) {
-    const outros = posts.filter(p => p.destaque && p.id !== exceptId);
-    await Promise.all(outros.map(p => updateDoc(doc(db, "forum", "anuncios", "posts", p.id), { destaque: false })));
+  // Só 1 destaque por canal: tira-o aos outros posts deste canal. Um post de
+  // teste só substitui outro de teste — nunca tira o destaque que todos veem.
+  async function limparOutrosDestaques(exceptId, target = "all") {
+    const outros = posts.filter(p => p.destaque && p.id !== exceptId && (p.target || "all") === target);
+    await Promise.all(outros.map(p => updateDoc(doc(db, "forum", channel, "posts", p.id), { destaque: false })));
   }
 
-  // Liga/desliga o destaque de um post; ao ligar, substitui o destaque anterior.
+  // Liga/desliga o destaque de um post; ao ligar, substitui o anterior do canal.
   async function alternarDestaque(p) {
     const novo = !p.destaque;
-    await updateDoc(doc(db, "forum", "anuncios", "posts", p.id), { destaque: novo });
-    if (novo) await limparOutrosDestaques(p.id);
+    await updateDoc(doc(db, "forum", channel, "posts", p.id), { destaque: novo });
+    if (novo) await limparOutrosDestaques(p.id, p.target || "all");
   }
 
   // Limpa da lista de notificações de todos os jovens as entradas de ANÚNCIOS
@@ -224,6 +225,7 @@ export default function AdminMural({ only = null }) {
         ...(fPergunta ? { pergunta: true, respostas: {}, formatos: fFormatos.length ? fFormatos : ["texto"], ...(fOcultar ? { ocultarAteResponder: true } : {}) } : {}),
         reactions:{ heart:0, fire:0, clap:0, think:0 }, reactedBy:{}, replies:[]
       });
+      if (fDestaque) await limparOutrosDestaques(docRef.id, fTarget);
       // Notificações (só para posts "para todos"; posts de teste não notificam).
       if (fPost.trim() && fTarget === "all") {
         const ch = CHANNELS.find(c => c.id === channel);
@@ -235,7 +237,9 @@ export default function AdminMural({ only = null }) {
         if (fDestaque) {
           // Já aparece em DESTAQUE no Início → não enche a lista de notificações.
           // Só dispara push, se selecionado (não vai para o feed: soPush=true).
-          if (pushForumPost) await notificarTodos(`📢 Novo aviso da Teresa no Início!`, channel, true, true);
+          if (pushForumPost) await notificarTodos(
+            ch?.adminOnly ? `📢 Novo aviso da Teresa no Início!` : `${ch?.icon || "🌐"} Teresa destacou um post de ${label} no Início!`,
+            channel, true, true);
         } else if (notificarForum) {
           await notificarTodos(texto, channel, pushForumPost);
         }
@@ -548,15 +552,13 @@ export default function AdminMural({ only = null }) {
                 ))}
               </div>
             )}
-            {channel === "anuncios" && (
-              <label style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, padding:"8px 10px", background: fDestaque ? "rgba(255,196,61,0.10)" : "rgba(255,255,255,0.03)", border: fDestaque ? "1px solid rgba(255,196,61,0.4)" : "1px solid rgba(255,255,255,0.08)", borderRadius:10, cursor:"pointer" }}>
-                <input type="checkbox" checked={fDestaque} onChange={() => setFDestaque(v => !v)}
-                  style={{ accentColor:"#fbbf24", width:15, height:15 }} />
-                <span style={{ fontSize:12, fontWeight:800, color: fDestaque ? "#fbbf24" : "#94a3b8" }}>
-                  📌 Destacar no Início <span style={{ fontWeight:600, color:"#64748b" }}>(aparece em grande na página inicial)</span>
-                </span>
-              </label>
-            )}
+            <label style={{ display:"flex", alignItems:"center", gap:8, marginBottom:8, padding:"8px 10px", background: fDestaque ? "rgba(255,196,61,0.10)" : "rgba(255,255,255,0.03)", border: fDestaque ? "1px solid rgba(255,196,61,0.4)" : "1px solid rgba(255,255,255,0.08)", borderRadius:10, cursor:"pointer" }}>
+              <input type="checkbox" checked={fDestaque} onChange={() => setFDestaque(v => !v)}
+                style={{ accentColor:"#fbbf24", width:15, height:15 }} />
+              <span style={{ fontSize:12, fontWeight:800, color: fDestaque ? "#fbbf24" : "#94a3b8" }}>
+                📌 Destacar no Início <span style={{ fontWeight:600, color:"#64748b" }}>(aparece em grande na página inicial; substitui o destaque anterior deste canal)</span>
+              </span>
+            </label>
             <div style={{ display:"flex", flexDirection:"column", gap:6, marginBottom:8, opacity: fTarget === "all" ? 1 : 0.4 }}>
               <label style={{ display:"flex", alignItems:"center", gap:7, fontSize:12, color:"#94a3b8", cursor: fTarget === "all" ? "pointer" : "not-allowed" }}>
                 <input type="checkbox" checked={notificarForum && fTarget === "all"} disabled={fTarget !== "all"} onChange={() => setNotificarForum(v => !v)}
@@ -599,10 +601,11 @@ export default function AdminMural({ only = null }) {
                 if (!fPost.trim()) { aviso("Escreve algo para publicar."); return null; }
                 if (mediaFiles.length) { aviso("Agendar posts com foto/vídeo ainda não é suportado. Publica já, ou agenda sem anexos."); return null; }
                 return { canal: channel, texto: fPost.trim(), push: pushForumPost,
+                  ...(fDestaque ? { destaque: true } : {}),
                   ...(fTarget !== "all" ? { target: fTarget } : {}),
                   ...(fPergunta ? { pergunta: true, ocultarAteResponder: fOcultar, formatos: fFormatos.length ? fFormatos : ["texto"] } : {}) };
               }}
-              rotuloItem={p => `${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}#${p.canal}: ${p.texto}`}
+              rotuloItem={p => `${p.destaque ? "📌 " : ""}${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}#${p.canal}: ${p.texto}`}
               validarConteudo={p => {
                 if ((p.texto || "").trim()) return true;
                 aviso("Escreve algo para publicar."); return false;
@@ -653,6 +656,10 @@ export default function AdminMural({ only = null }) {
                         </div>
                       </div>
                     )}
+                    <label style={linha}>
+                      <input type="checkbox" checked={!!d.destaque} onChange={() => up({ destaque: !d.destaque })} style={caixa} />
+                      📌 Destacar no Início
+                    </label>
                     {!d.target && (
                       <label style={linha}>
                         <input type="checkbox" checked={!!d.push} onChange={() => up({ push: !d.push })} style={caixa} />
@@ -662,7 +669,7 @@ export default function AdminMural({ only = null }) {
                   </>
                 );
               }}
-              onAgendado={() => { setFPost(""); setMediaFiles([]); setPushForumPost(false); setFTarget("all"); setFPergunta(false); setFOcultar(false); setFFormatos(["texto"]); }}
+              onAgendado={() => { setFPost(""); setMediaFiles([]); setPushForumPost(false); setFTarget("all"); setFDestaque(false); setFPergunta(false); setFOcultar(false); setFFormatos(["texto"]); }}
             />
             {channel === "anuncios" && (
               <button onClick={limparNotificacoesAnuncios} style={{
@@ -708,8 +715,8 @@ export default function AdminMural({ only = null }) {
                           {p.fechada ? "🔕 Fora do Início" : "🔔 No Início"}
                         </button>
                       )}
-                      {channel === "anuncios" && (
-                        <button onClick={() => updateDoc(doc(db, "forum", "anuncios", "posts", p.id), { destaque: !p.destaque })}
+                      {(activeChannelInfo?.adminOnly || p.username === "admin") && (
+                        <button onClick={() => alternarDestaque(p)}
                           title={p.destaque ? "Está em destaque no Início — clica para tirar" : "Destacar no Início"}
                           style={{ fontSize:10, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"3px 8px",
                             border: p.destaque ? "1px solid #fbbf24" : "1px solid rgba(255,255,255,0.15)",

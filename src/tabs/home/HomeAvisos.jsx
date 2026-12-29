@@ -1,24 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { collection, onSnapshot } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../firebase.js";
 import { YLW, CYN, Linkify } from "../../theme.jsx";
+import { CHANNELS } from "../../data.js";
 
-// Avisos oficiais da Teresa (canal "anuncios" do fórum), mostrados em DESTAQUE
-// no topo do Início — impossíveis de não ver. Cada jovem pode dispensar um
-// aviso (fica guardado no aparelho), mas avisos NOVOS aparecem sempre.
+// Posts da Teresa marcados como DESTAQUE em qualquer canal do fórum, mostrados
+// no topo do Início — impossíveis de não ver. Há no máximo 1 por canal, com os
+// Anúncios sempre primeiro. Cada jovem pode dispensar um destaque (fica guardado
+// no aparelho), mas destaques NOVOS aparecem sempre.
 export default function HomeAvisos({ user, setTab, setForumCanal, previewMode }) {
-  const [avisos, setAvisos] = useState([]);
+  const [porCanal, setPorCanal] = useState({}); // { canalId: [posts em destaque] }
   const chave = "avisosDispensados_" + (user?.username || "x");
   const [dispensados, setDispensados] = useState(() => {
     try { return JSON.parse(localStorage.getItem(chave) || "[]"); } catch { return []; }
   });
 
   useEffect(() => {
-    // Na conta demo, o "Aviso da Teresa" vem do fórum de demonstração (a fingir).
+    // Na conta demo, os destaques vêm do fórum de demonstração (a fingir).
     const col = user?.isDemo ? "forum_demo" : "forum";
-    return onSnapshot(collection(db, col, "anuncios", "posts"), snap => {
-      setAvisos(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.ts || 0) - (a.ts || 0)));
-    });
+    const unsubs = CHANNELS.map(ch =>
+      onSnapshot(query(collection(db, col, ch.id, "posts"), where("destaque", "==", true)), snap => {
+        const posts = snap.docs.map(d => ({ id: d.id, canal: ch.id, ...d.data() }))
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        setPorCanal(prev => ({ ...prev, [ch.id]: posts }));
+      })
+    );
+    return () => unsubs.forEach(u => u());
   }, [user?.isDemo]);
 
   function dispensar(id) {
@@ -27,21 +34,20 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
     try { localStorage.setItem(chave, JSON.stringify(novo)); } catch {}
   }
 
-  function irAoForum() {
+  function irAoForum(canal) {
     if (previewMode) return;
-    setForumCanal && setForumCanal("anuncios");
+    setForumCanal && setForumCanal(canal);
     setTab && setTab("forum");
   }
 
-  // Mostra até 3 avisos recentes ainda não dispensados, respeitando o destino
-  // (posts de teste com target aparecem só ao próprio; sem target = todos).
+  // Posts de teste (com target) aparecem só ao próprio; sem target = todos.
   const meu = user?.username;
-  // SÓ aparecem os avisos marcados como destaque (a Teresa escolhe quais).
-  const visiveis = avisos
-    .filter(a => a.destaque === true)
+  const visiveis = CHANNELS.map(ch => (porCanal[ch.id] || [])
+    // Fora dos Anúncios os jovens também publicam: só contam os posts da Teresa.
+    .filter(a => ch.adminOnly || a.username === "admin")
     .filter(a => !a.target || a.target === "all" || a.target === meu)
-    .filter(a => !dispensados.includes(a.id))
-    .slice(0, 1); // só o aviso em destaque atual (o mais recente)
+    .filter(a => !dispensados.includes(a.id))[0] // só o mais recente de cada canal
+  ).filter(Boolean);
   if (visiveis.length === 0) return null;
 
   // Tema claro (conta teresa) precisa de texto escuro; jovens usam tema escuro.
@@ -58,7 +64,10 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
 
   return (
     <div style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-      {visiveis.map((a, i) => (
+      {visiveis.map((a, i) => {
+        const canal = CHANNELS.find(c => c.id === a.canal);
+        const video = !a.media && (a.medias || []).find(m => m.tipo === "video");
+        return (
         <div key={a.id} style={{
           position: "relative", borderRadius: 18, overflow: "hidden",
           background: c.bg, border: c.border,
@@ -69,9 +78,9 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
             padding: "9px 14px", background: c.barBg, borderBottom: c.barBorder }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 18 }}>📢</span>
+              <span style={{ fontSize: 18 }}>{canal.icon}</span>
               <span style={{ fontSize: 11, fontWeight: 900, letterSpacing: 1.5, color: c.label, textTransform: "uppercase" }}>
-                Aviso da Teresa
+                {canal.adminOnly ? "Aviso da Teresa" : `Teresa · ${canal.label}`}
               </span>
             </div>
             <button onClick={() => dispensar(a.id)} title="Dispensar" style={{
@@ -89,9 +98,12 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
             {a.media && (
               <img src={a.media} alt="" style={{ width: "100%", borderRadius: 12, marginTop: 10 }} />
             )}
+            {video && (
+              <video src={video.url} controls playsInline style={{ width: "100%", borderRadius: 12, marginTop: 10 }} />
+            )}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12 }}>
               <span style={{ fontSize: 10, color: c.date, fontWeight: 600 }}>{a.time || ""}</span>
-              <button onClick={irAoForum} style={{
+              <button onClick={() => irAoForum(a.canal)} style={{
                 background: c.btnBg, border: c.btnBorder, color: c.btnText,
                 borderRadius: 20, padding: "5px 14px", fontSize: 11, fontWeight: 900, cursor: "pointer" }}>
                 Ver no fórum →
@@ -99,7 +111,8 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

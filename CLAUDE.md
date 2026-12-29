@@ -119,6 +119,8 @@ functions/
   Agenda, Votações.
 - **Desafios** — Pergunta da Semana, Autoavaliação, Satisfação, Dilemas/Quiz.
 - **Fórum** — canais temáticos + Recursos; posts, reações, comentários, menções `@`.
+  Os posts do admin em qualquer canal podem ser **destacados no Início**
+  (`destaque: true`): no máximo 1 por canal, Anúncios sempre primeiro.
 - **PIA** — Plano Individual de Ação.
 - **Perfil** — Roda da Vida, medalhas/XP, cápsulas do tempo, guia da app,
   **ativação das notificações push** (mostra o estado: ativo/bloqueado/por ativar).
