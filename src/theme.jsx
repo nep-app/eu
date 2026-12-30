@@ -314,8 +314,9 @@ export function RadarChart({ scores, color, prev }) {
   const polyStr = fracs => fracs.map((f,i) => { const c = pt(i,f); return c[0].toFixed(1)+","+c[1].toFixed(1); }).join(" ");
   const fracs = IDS.map(id => (scores[id]||0)/10);
   const pF = prev ? IDS.map(id => (prev[id]||0)/10) : null;
+  // viewBox mais largo do que a teia, para os nomes dos lados caberem inteiros.
   return (
-    <svg viewBox="0 0 300 300" style={{ width:"100%", maxWidth:270, display:"block", margin:"0 auto" }}>
+    <svg viewBox="-45 10 390 275" style={{ width:"100%", maxWidth:350, display:"block", margin:"0 auto" }}>
       {[0.2,0.4,0.6,0.8,1.0].map(f => (
         <polygon key={f} points={polyStr(Array(NR).fill(f))} fill="none" stroke="rgba(50,199,255,0.08)" strokeWidth="1"/>
       ))}
@@ -324,10 +325,10 @@ export function RadarChart({ scores, color, prev }) {
       <polygon points={polyStr(fracs)} fill={`${color}20`} stroke={color} strokeWidth="2.5" strokeLinejoin="round"/>
       {IDS.map((_,i) => { const c = pt(i,fracs[i]); return <circle key={i} cx={c[0]} cy={c[1]} r="5" fill={color} stroke={BG} strokeWidth="2"/>; })}
       {LBL.map((lb,i) => {
-        const a = ang(i); const lx = CX+(RR+28)*Math.cos(a); const ly = CY+(RR+28)*Math.sin(a);
+        const a = ang(i); const lx = CX+(RR+16)*Math.cos(a); const ly = CY+(RR+16)*Math.sin(a);
         const anchor = Math.cos(a) > 0.2 ? "start" : Math.cos(a) < -0.2 ? "end" : "middle";
         const baseline = Math.sin(a) > 0.3 ? "hanging" : Math.sin(a) < -0.3 ? "auto" : "middle";
-        return <text key={i} x={lx} y={ly} textAnchor={anchor} dominantBaseline={baseline} fontSize="10" fill={TXT_MUT} fontWeight="700">{lb}</text>;
+        return <text key={i} x={lx} y={ly} textAnchor={anchor} dominantBaseline={baseline} fontSize="11" fill={TXT_MUT} fontWeight="700">{lb}</text>;
       })}
     </svg>
   );
