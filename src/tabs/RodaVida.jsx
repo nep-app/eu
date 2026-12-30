@@ -4,6 +4,7 @@ import { db, notifyAdmin } from "../firebase.js";
 import { CARD, SL, CYN, PNK, Btn, RadarChart } from "../theme.jsx";
 import { nowLabel, nowFull, RODA_DIMS, DEF_RODA } from "../data.js";
 import { aviso } from "../aviso.jsx";
+import { temaClaro } from "../temaClaro.js";
 
 // Roda da Vida — extraída do Perfil para a aba de atividades. Lê/escreve os
 // mesmos campos em userData (roda, rodaSaves…), por isso os dados mantêm-se.
@@ -13,7 +14,7 @@ export default function RodaVida({ user, data, features = {} }) {
   const roda = uData.roda || DEF_RODA;
   const rodaSaves = uData.rodaSaves || [];
   const history = data.history || [];
-  const light = user.username === "teresa";
+  const light = temaClaro(user);
   const thm = { card:CARD, sl:SL, text:"#f1f5f9", muted:"#94a3b8", sub:"#64748b" };
 
   async function saveRoda(share) {

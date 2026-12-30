@@ -3,6 +3,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../firebase.js";
 import { YLW, CYN, Linkify } from "../../theme.jsx";
 import { CHANNELS } from "../../data.js";
+import { temaClaro } from "../../temaClaro.js";
 
 // Posts da Teresa marcados como DESTAQUE em qualquer canal do fórum, mostrados
 // no topo do Início — impossíveis de não ver. Há no máximo 1 por canal, com os
@@ -59,8 +60,8 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
   ).filter(Boolean);
   if (visiveis.length === 0) return null;
 
-  // Tema claro (conta teresa) precisa de texto escuro; jovens usam tema escuro.
-  const light = user?.username === "teresa";
+  // Tema claro precisa de texto escuro.
+  const light = temaClaro(user);
   const c = light
     ? { bg: "#ead9a6", border: "1px solid rgba(122,80,32,0.35)",
         barBg: "rgba(122,80,32,0.12)", barBorder: "1px solid rgba(122,80,32,0.18)",

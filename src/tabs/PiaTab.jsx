@@ -6,6 +6,7 @@ import { PIA_SECTIONS, PIA_CHIPS, inicioDeFrase, nowFull, nowLabel, getWeekKey }
 import { ThemeCtx } from "../JovensApp.jsx";
 import { openPiaPrint } from "../piaPrint.js";
 import { aviso } from "../aviso.jsx";
+import { temaClaro } from "../temaClaro.js";
 
 const SUB_TABS = [
   { id:"diag",  label:"🔍 Diagnóstico" },
@@ -261,7 +262,7 @@ function fieldFilled(f, secData) {
 
 export default function PiaTab({ user, data }) {
   const light = useContext(ThemeCtx);
-  const isTeresa = user?.username === "teresa";
+  const claro = temaClaro(user);
   const isDemo   = user?.username === "demo";
   const uData       = data.userData || {};
   // A conta demo tem o PIA todo desbloqueado (é uma demonstração).
@@ -492,9 +493,9 @@ export default function PiaTab({ user, data }) {
                 <button key={t.id} onClick={() => setSubTab(t.id)} style={{
                   flexShrink:0, padding:"8px 14px", borderRadius:20, fontSize:12, fontWeight:800,
                   cursor:"pointer", transition:"all 0.18s",
-                  border: subTab === t.id ? `1.5px solid ${CYN}` : isTeresa ? "1.5px solid rgba(100,80,180,0.40)" : "1.5px solid rgba(255,255,255,0.08)",
-                  background: subTab === t.id ? `${CYN}18` : isTeresa ? "rgba(18,14,38,0.72)" : "rgba(255,255,255,0.03)",
-                  color: subTab === t.id ? CYN : hasUnlocked ? (isTeresa ? "#c4b8f3" : "#94a3b8") : (isTeresa ? "#9880c0" : "#64748b"),
+                  border: subTab === t.id ? `1.5px solid ${CYN}` : claro ? "1.5px solid rgba(100,80,180,0.40)" : "1.5px solid rgba(255,255,255,0.08)",
+                  background: subTab === t.id ? `${CYN}18` : claro ? "rgba(18,14,38,0.72)" : "rgba(255,255,255,0.03)",
+                  color: subTab === t.id ? CYN : hasUnlocked ? (claro ? "#c4b8f3" : "#94a3b8") : (claro ? "#9880c0" : "#64748b"),
                 }}>
                   {t.label}
                   {hasUnlocked && allFilled && <span style={{ marginLeft:4, color:GRN }}>✓</span>}
@@ -532,7 +533,7 @@ export default function PiaTab({ user, data }) {
                 ) : (
                   <div style={{ ...CARD }}>
                     <div style={{ fontSize:26, marginBottom:10 }}>{currentQ.emoji}</div>
-                    <div style={{ fontSize:17, fontWeight:800, color: isTeresa ? "#c4b8f3" : "#f1f5f9", marginBottom:14, lineHeight:1.5 }}>
+                    <div style={{ fontSize:17, fontWeight:800, color: claro ? "#c4b8f3" : "#f1f5f9", marginBottom:14, lineHeight:1.5 }}>
                       {currentQ.q}
                     </div>
 
@@ -606,9 +607,9 @@ export default function PiaTab({ user, data }) {
                   {safeStep > 0 && (
                     <button onClick={() => setWizStep(s => s - 1)} style={{
                       flex:1, padding:14, borderRadius:14,
-                      border: isTeresa ? "1.5px solid rgba(100,80,180,0.35)" : "1.5px solid rgba(255,255,255,0.1)",
-                      background: isTeresa ? "rgba(18,14,38,0.72)" : "rgba(255,255,255,0.04)",
-                      color: isTeresa ? "#c4b8f3" : "#94a3b8", fontWeight:900, fontSize:13, cursor:"pointer",
+                      border: claro ? "1.5px solid rgba(100,80,180,0.35)" : "1.5px solid rgba(255,255,255,0.1)",
+                      background: claro ? "rgba(18,14,38,0.72)" : "rgba(255,255,255,0.04)",
+                      color: claro ? "#c4b8f3" : "#94a3b8", fontWeight:900, fontSize:13, cursor:"pointer",
                     }}>← Anterior</button>
                   )}
                   {safeStep < totalSteps - 1 ? (
@@ -700,9 +701,9 @@ export default function PiaTab({ user, data }) {
               <div style={{ display:"flex", gap:8, marginTop:8 }}>
                 <button onClick={() => aviso("✓ As tuas respostas estão a ser guardadas automaticamente.")} style={{
                   flex:1, padding:"14px", borderRadius:14,
-                  background: isTeresa ? "rgba(80,40,140,0.14)" : "rgba(255,255,255,0.06)",
-                  border: isTeresa ? "1.5px solid rgba(80,40,140,0.35)" : "1.5px solid rgba(255,255,255,0.12)",
-                  color: isTeresa ? "#4a3878" : "#94a3b8", fontWeight:900, fontSize:13, cursor:"pointer",
+                  background: claro ? "rgba(80,40,140,0.14)" : "rgba(255,255,255,0.06)",
+                  border: claro ? "1.5px solid rgba(80,40,140,0.35)" : "1.5px solid rgba(255,255,255,0.12)",
+                  color: claro ? "#4a3878" : "#94a3b8", fontWeight:900, fontSize:13, cursor:"pointer",
                 }}>💾 Guardar Privado</button>
                 <button onClick={enviarTeresa} disabled={sending} style={{
                   flex:2, padding:"14px", borderRadius:14,

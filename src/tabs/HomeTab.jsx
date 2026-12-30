@@ -61,6 +61,12 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
     updateDoc(doc(db, "notifications", user.username, "items", id), { read: true });
   }
 
+  // "Limpar todas": o mesmo que carregar no ✕ de cada notificação da lista.
+  // Ficam lidas, não apagadas — continuam no histórico do Perfil.
+  function limparNotifs() {
+    notifs.forEach(n => dismissNotif(n.id));
+  }
+
   return (
     <div style={{ padding: "18px 16px", paddingBottom: "100px" }}>
 
@@ -74,7 +80,7 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
       <HomeTodo
         user={user} data={data} setTab={setTab}
         setDesafiosSubTab={setDesafiosSubTab} features={data.features}
-        notifs={notifs} onDeleteNotif={dismissNotif} setForumCanal={setForumCanal}
+        notifs={notifs} onDeleteNotif={dismissNotif} onLimparNotifs={limparNotifs} setForumCanal={setForumCanal}
         mencaoNotifs={mencaoNotifs} previewMode={previewMode}
         scrollToAgenda={() => agendaRef.current?.scrollIntoView({ behavior:"smooth" })}
       />

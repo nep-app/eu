@@ -37,7 +37,7 @@ import DesafiosTab from "./tabs/DesafiosTab.jsx";
 import ForumTab    from "./tabs/ForumTab.jsx";
 import RecursosTab from "./tabs/RecursosTab.jsx";
 import PerfilTab   from "./tabs/PerfilTab.jsx";
-import { TT, VARS_TERESA, CSS_TERESA } from "./temaTeresa.js";
+import { TT, VARS_CLARO, CSS_CLARO } from "./temaClaro.js";
 
 const NAV = [
   ["home",     "🏠", "Início"],
@@ -47,8 +47,6 @@ const NAV = [
   ["perfil",   "👤", "Perfil"],
 ];
 
-const TERESA_BG  = TT.fundo;
-const TERESA_ACC = TT.tinta;
 
 export default function JovensApp({ user, onLogout, previewMode = false, onExitPreview = null }) {
   const isTeresa = user.username === "teresa" && !previewMode;
@@ -124,10 +122,9 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       .catch(() => {});
   }, [user, previewMode]);
 
-  // Tema claro para teresa (cores em temaTeresa.js)
+  // Fundo da página no tema claro (cores em temaClaro.js); repõe o escuro ao sair
   useEffect(() => {
-    if (!isTeresa) return;
-    document.body.style.backgroundColor = TERESA_BG;
+    document.body.style.backgroundColor = TT.fundo;
     document.body.style.backgroundImage = `
       linear-gradient(${TT.linha} 1px, transparent 1px),
       linear-gradient(90deg, ${TT.linha} 1px, transparent 1px)
@@ -140,7 +137,7 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
         linear-gradient(90deg, rgba(50,199,255,0.04) 1px, transparent 1px)
       `;
     };
-  }, [isTeresa]);
+  }, []);
 
   const ud = allData.userData;
   const dayStreak = ud.loginStreak || 0; // contador no topo = streak de entradas
@@ -162,10 +159,10 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
 
   return (
     <ThemeCtx.Provider value={light}>
-    <div className={isTeresa ? "tema-teresa" : undefined} style={{ minHeight:"100vh", background: isTeresa ? TT.quadriculado : BG, maxWidth:420, margin:"0 auto", display:"flex", flexDirection:"column", fontFamily:"'Inter',system-ui,sans-serif",
-      ...(isTeresa && { ...VARS_TERESA, color: TT.texto })
+    <div className="tema-claro" style={{ minHeight:"100vh", background: TT.quadriculado, maxWidth:420, margin:"0 auto", display:"flex", flexDirection:"column", fontFamily:"'Inter',system-ui,sans-serif",
+      ...VARS_CLARO, color: TT.texto
     }}>
-      {isTeresa && <style>{CSS_TERESA}</style>}
+      <style>{CSS_CLARO}</style>
 
       {/* Aviso global da conta de demonstração — deixa claro que é tudo a fingir. */}
       {user.isDemo && (
@@ -176,75 +173,36 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       )}
 
       {/* ── HEADER ─────────────────────────────────────────────────────── */}
-      {isTeresa ? (
-        /* Teresa — cabeçalho claro com grelha */
-        <div style={{ position:"relative", padding:"22px 20px 18px", overflow:"hidden",
-          background: TT.quadriculadoTopo,
-          borderBottom:`1px solid ${TT.linha}` }}>
-          <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", position:"relative" }}>
-            <div>
-              <div style={{ fontSize:11, color:TT.label, fontWeight:500, letterSpacing:0.3 }}>Olá,</div>
-              <div style={{ fontSize:26, fontWeight:900, color:TT.texto, lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName}</div>
-              <div style={{ display:"flex", gap:6, marginTop:8, flexWrap:"wrap", alignItems:"center" }}>
-                {dayStreak > 0 && (
-                  <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
-                    borderRadius:20, padding:"3px 11px", fontWeight:700, color:TT.tinta }}>
-                    🔥 {dayStreak} dia{dayStreak > 1 ? "s" : ""}
-                  </div>
-                )}
+      <div style={{ position:"relative", padding:"22px 20px 18px", overflow:"hidden",
+        background: TT.quadriculadoTopo,
+        borderBottom:`1px solid ${TT.linha}` }}>
+        <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", position:"relative" }}>
+          <div>
+            <div style={{ fontSize:11, color:TT.label, fontWeight:500, letterSpacing:0.3 }}>Olá,</div>
+            <div style={{ fontSize:26, fontWeight:900, color:TT.texto, lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName}</div>
+            <div style={{ display:"flex", gap:6, marginTop:8, flexWrap:"wrap", alignItems:"center" }}>
+              {dayStreak > 0 && (
                 <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
-                  borderRadius:20, padding:"3px 11px", fontWeight:700, color:TERESA_ACC }}>
-                  ⚡ {weekXp} XP
+                  borderRadius:20, padding:"3px 11px", fontWeight:700, color:TT.tinta }}>
+                  🔥 {dayStreak} dia{dayStreak > 1 ? "s" : ""}
                 </div>
+              )}
+              <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
+                borderRadius:20, padding:"3px 11px", fontWeight:700, color:TT.tinta }}>
+                ⚡ {weekXp} XP
               </div>
             </div>
-            <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:8, flexShrink:0 }}>
-              <img src={logoImg} alt="JEEP" style={{ width:72, height:72, objectFit:"cover", borderRadius:16 }} />
-              <button onClick={onLogout} style={{
-                background:TT.pill, border:"1px solid rgba(45,58,111,0.22)",
-                color:TT.tinta, padding:"6px 15px", borderRadius:20, fontSize:11,
-                cursor:"pointer", fontWeight:600
-              }}>Sair</button>
-            </div>
+          </div>
+          <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:8, flexShrink:0 }}>
+            <img src={logoImg} alt="JEEP" style={{ width:72, height:72, objectFit:"cover", borderRadius:16 }} />
+            <button onClick={onLogout} style={{
+              background:TT.pill, border:"1px solid rgba(45,58,111,0.22)",
+              color:TT.tinta, padding:"6px 15px", borderRadius:20, fontSize:11,
+              cursor:"pointer", fontWeight:600
+            }}>Sair</button>
           </div>
         </div>
-      ) : (
-        /* Modo escuro — header original */
-        <div style={{ position:"relative", padding:"18px 20px 16px", overflow:"hidden",
-          background:"linear-gradient(160deg, rgba(24,62,112,0.88) 0%, rgba(16,44,84,0.84) 100%)",
-          borderBottom:"1px solid rgba(50,199,255,0.12)" }}>
-
-          <div style={{ position:"absolute", top:-40, left:-20, width:160, height:160, borderRadius:"50%",
-            background:`radial-gradient(circle, ${user.color}14, transparent 70%)`, pointerEvents:"none" }}/>
-
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", position:"relative" }}>
-            <div>
-              <div style={{ fontSize:11, color:TXT_MUT, fontWeight:600, letterSpacing:0.3 }}>Olá,</div>
-              <div style={{ fontSize:22, fontWeight:900, color:"#ffffff", lineHeight:1.15, letterSpacing:-0.3 }}>{user.realName}</div>
-              <div style={{ display:"flex", gap:6, marginTop:6, flexWrap:"wrap", alignItems:"center" }}>
-                {dayStreak > 0 && (
-                  <div style={{ fontSize:10, background:"rgba(251,146,60,0.18)", border:"1px solid rgba(251,146,60,0.35)",
-                    borderRadius:20, padding:"3px 10px", fontWeight:800, color:"#fb923c" }}>
-                    🔥 {dayStreak} dia{dayStreak > 1 ? "s" : ""}
-                  </div>
-                )}
-                <div style={{ fontSize:10, background:"rgba(50,199,255,0.12)", border:"1px solid rgba(50,199,255,0.28)",
-                  borderRadius:20, padding:"3px 10px", fontWeight:800, color:CYN }}>
-                  ⚡ {weekXp} XP
-                </div>
-              </div>
-            </div>
-            <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:6, flexShrink:0 }}>
-              <img src={logoImg} alt="JEEP" style={{ width:68, height:68, objectFit:"cover", opacity:0.95 }} />
-              <button onClick={onLogout} style={{
-                background:"rgba(255,255,255,0.1)", border:"1px solid rgba(255,255,255,0.2)",
-                color:"white", padding:"7px 16px", borderRadius:20, fontSize:12,
-                cursor:"pointer", fontWeight:600
-              }}>Sair</button>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* ── PRÉ-VISUALIZAR STREAK (só teresa vê — não grava nada) ───────── */}
       {isTeresa && (
@@ -268,7 +226,7 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
 
       {/* ── BANNER PREVIEW ─────────────────────────────────────────────── */}
       {previewMode && (
-        <div style={{ background:"rgba(7,21,41,0.97)", borderBottom:`2px solid ${CYN}`,
+        <div className="fica-escuro" style={{ background:"rgba(7,21,41,0.97)", borderBottom:`2px solid ${CYN}`,
           padding:"8px 16px", display:"flex", alignItems:"center", justifyContent:"space-between",
           position:"sticky", top:0, zIndex:50 }}>
           <div>
@@ -308,13 +266,13 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       {/* ── NAV BAR ────────────────────────────────────────────────────── */}
       <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)",
         width:"100%", maxWidth:420, zIndex:100,
-        background: isTeresa ? "rgba(235,238,245,0.97)" : "rgba(7,21,41,0.97)", backdropFilter:"blur(24px)",
-        borderTop: isTeresa ? "1px solid rgba(45,58,111,0.16)" : "1px solid rgba(255,255,255,0.06)",
+        background: "rgba(235,238,245,0.97)", backdropFilter:"blur(24px)",
+        borderTop: "1px solid rgba(45,58,111,0.16)",
         display:"flex", padding:"12px 0 28px" }}>
         {NAV.map(([id, icon, label]) => {
           const active = tab === id;
           const hasNotif = id === "home" && notifCount > 0;
-          const acc = isTeresa ? TERESA_ACC : CYN;
+          const acc = TT.tinta;
           return (
             <button key={id} onClick={() => setTab(id)} style={{
               flex:1, background:"none", border:"none", cursor:"pointer",

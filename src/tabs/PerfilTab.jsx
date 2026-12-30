@@ -7,6 +7,7 @@ import {
   upd, nowLabel, nowFull, RODA_DIMS, ALL_MEDALS, DEF_RODA, DEF_CAP, getWeekKey
 } from "../data.js";
 import { aviso } from "../aviso.jsx";
+import { temaClaro } from "../temaClaro.js";
 
 const DEF_CAP2 = { text:"", locked:false, revealed:false, lockedDate:"" };
 
@@ -62,7 +63,7 @@ export default function PerfilTab({ user, data, features = {} }) {
   const userMedals  = [...new Set([...(medalDoc.allTime || []), ...(uData.streakMedals || [])])];
 
   // ── LIGHT THEME (só para teresa) ──
-  const light = user.username === "teresa";
+  const light = temaClaro(user);
   // Cards mantêm-se escuros; só o wrapper muda de cor
   const thm = {
     card:    CARD,

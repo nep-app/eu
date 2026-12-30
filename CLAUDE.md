@@ -102,7 +102,7 @@ functions/
 
 - **Jovens** (`ALLOWED_USERNAMES`): nilton, erick, jucilina, carina,
   rudmilo, bruno, salimo, marisa.
-- **teresa** — usa a app dos jovens mas com **tema claro**; também recebe
+- **teresa** — usa a app dos jovens (mesmo tema claro); também recebe
   as notificações de admin.
 - **admin** — o painel `TeresaAdmin.jsx` (conta `admin@jeep.app`).
 - **demo / ricardo** — contas de demonstração/observação. A conta demo usa
@@ -135,7 +135,7 @@ functions/
 
 **Fonte:** `Inter` (Google Fonts), pesos 400–900. Fallback system-ui.
 
-**Paleta** (tema escuro, estética "neon sobre navy"):
+**Paleta** (tema escuro — painel de admin e login; estética "neon sobre navy"):
 | Nome | Hex | Uso |
 |---|---|---|
 | `BG` | `#071529` | fundo (navy profundo) |
@@ -163,7 +163,12 @@ Cada jovem tem uma **cor própria** (`JEEP_LIST`) usada em avatares/nomes.
   (`button:active { scale(0.96) }`). Scrollbars escondidas.
 - Estados (`PS`): `urgent` (vermelho), `pending` (amarelo), `new` (roxo),
   cada um com dot + badge.
-- O tema da `teresa` é **claro** (variáveis CSS `--card-*` sobrepostas).
+- **App dos jovens: tema claro** (desde 30/12/2026), todo em `src/temaClaro.js`:
+  lavanda quadriculada, cartões azul/verde/caramelo/lilás, letras quase pretas e
+  sempre o logo verdadeiro. Sobrepõe as variáveis `--card-*` e troca por CSS as
+  cores claras escritas à mão nos componentes (uma cor nova pode ter de entrar lá).
+  `.fica-escuro` marca as janelas que continuam escuras.
+- **Painel de admin e login: tema escuro** (a paleta acima).
 
 **Preferências de UX observadas:**
 - UI simples e direta; explicações claras em português para os jovens.

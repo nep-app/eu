@@ -5,6 +5,7 @@ import { db, storage } from "../firebase.js";
 import { CARD, SL, INP, PNK, Btn } from "../theme.jsx";
 import { nowFull, DEF_CAP } from "../data.js";
 import { aviso } from "../aviso.jsx";
+import { temaClaro } from "../temaClaro.js";
 
 const DEF_CAP2 = { text:"", locked:false, revealed:false, lockedDate:"" };
 
@@ -271,7 +272,7 @@ export default function Capsulas({ user, data }) {
   const cap  = isDemo ? { ...(uData.cap || DEF_CAP), unlocked: true } : (uData.cap || DEF_CAP);
   const cap2 = uData.cap2 || DEF_CAP2;
   const history = data.history || [];
-  const light = user.username === "teresa";
+  const light = temaClaro(user);
   const thm = { card:CARD, sl:SL, text:"#f1f5f9", muted:"#94a3b8", sub:"#64748b", inp:INP };
 
   async function sealCapsule(slot) {

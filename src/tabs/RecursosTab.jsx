@@ -8,6 +8,7 @@ import PiaTab from "./PiaTab.jsx";
 import RodaVida from "./RodaVida.jsx";
 import Capsulas from "./Capsulas.jsx";
 import { demoDocs } from "../demoForum.js";
+import { temaClaro } from "../temaClaro.js";
 
 const isAdmin = (u) => u?.username === "admin";
 
@@ -63,7 +64,7 @@ const VAZIO = {
 
 export default function RecursosTab({ user, data = {}, features = {} }) {
   const light = useContext(ThemeCtx);
-  const isTeresa = user?.username === "teresa";
+  const claro = temaClaro(user);
   const [secao, setSecao] = useState("pia");
   const [atividade, setAtividade] = useState(null); // dentro de "Atividades": null|"roda"|"capsula"
   const [recursosDb, setRecursosDb] = useState([]);
@@ -155,8 +156,8 @@ export default function RecursosTab({ user, data = {}, features = {} }) {
     return recursosDb.filter(r => catOf(r) === cat);
   };
 
-  const roxo = isTeresa ? "#6d28d9" : "#a5b4fc";
-  const roxo2 = isTeresa ? "#7c3aed" : "#818cf8";
+  const roxo = claro ? "#6d28d9" : "#a5b4fc";
+  const roxo2 = claro ? "#7c3aed" : "#818cf8";
 
   const renderCard = (r) => {
     // Cor de acento por cartão: o jogo "Como te vês" destaca-se a roxo, o resto azul.
@@ -187,12 +188,12 @@ export default function RecursosTab({ user, data = {}, features = {} }) {
               return (
                 <div key={i} onClick={() => window.open(slUrl, "_blank")} style={{
                   display:"flex", flexDirection:"column", gap:2, padding:"10px 14px", borderRadius:12,
-                  background: isTeresa ? "rgba(99,102,241,0.12)" : "rgba(99,102,241,0.10)",
-                  border: isTeresa ? "1px solid rgba(99,102,241,0.35)" : "1px solid rgba(99,102,241,0.18)",
+                  background: claro ? "rgba(99,102,241,0.12)" : "rgba(99,102,241,0.10)",
+                  border: claro ? "1px solid rgba(99,102,241,0.35)" : "1px solid rgba(99,102,241,0.18)",
                   cursor:"pointer", transition:"all 0.15s",
                 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                    <span style={{ fontSize:12, fontWeight:800, color: isTeresa ? "#5b21b6" : "#a5b4fc" }}>{sl.label}</span>
+                    <span style={{ fontSize:12, fontWeight:800, color: claro ? "#5b21b6" : "#a5b4fc" }}>{sl.label}</span>
                     <span style={{ fontSize:12, color:roxo2 }}>{isPdf ? "⬇️" : "→"}</span>
                   </div>
                   {sl.desc && <div style={{ fontSize:10, color:roxo2, lineHeight:1.4 }}>{sl.desc}</div>}
@@ -321,7 +322,7 @@ export default function RecursosTab({ user, data = {}, features = {} }) {
             </>
           ) : (
             <>
-              <div style={{ fontSize:10, fontWeight:900, letterSpacing:2, color: isTeresa ? "#4a3f80" : "#6366f1", textTransform:"uppercase", marginBottom:12 }}>
+              <div style={{ fontSize:10, fontWeight:900, letterSpacing:2, color: claro ? "#4a3f80" : "#6366f1", textTransform:"uppercase", marginBottom:12 }}>
                 🎲 Atividades
               </div>
               {/* Jogo "Como te vês" primeiro, e logo a seguir as suas respostas guardadas */}
@@ -403,7 +404,7 @@ export default function RecursosTab({ user, data = {}, features = {} }) {
         </div>
       ) : (
         <div style={{ padding:"16px 16px 0" }}>
-          <div style={{ fontSize:10, fontWeight:900, letterSpacing:2, color: isTeresa ? "#4a3f80" : "#6366f1", textTransform:"uppercase", marginBottom:12 }}>
+          <div style={{ fontSize:10, fontWeight:900, letterSpacing:2, color: claro ? "#4a3f80" : "#6366f1", textTransform:"uppercase", marginBottom:12 }}>
             {SECOES.find(s => s.id === secao)?.icone} {SECOES.find(s => s.id === secao)?.label}
           </div>
           {(() => {

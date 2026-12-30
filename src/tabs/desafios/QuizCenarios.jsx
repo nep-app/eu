@@ -139,7 +139,7 @@ export default function QuizCenarios({ user, data }) {
                       : jaRespondeu
                         ? "rgba(255,255,255,0.03)"
                         : "rgba(255,255,255,0.05)",
-                  color: isChosen ? "#071529" : "#fff",
+                  color: isChosen ? "#071529" : "var(--card-text, #fff)",
                   fontWeight: (isChosen || isLocalSelected) ? 800 : 500,
                   outline: isLocalSelected ? `2px solid ${CYN}55` : "none",
                   transition: "all 0.18s"

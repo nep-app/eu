@@ -3,7 +3,7 @@ import { collection, onSnapshot, query, orderBy, doc, getDocs, setDoc } from "fi
 import { db } from "../firebase.js";
 import { CYN, TXT_MUT, BG, PNK, GRN } from "../theme.jsx";
 import { CHANNELS, JEEP_LIST, getWeekKey, nowLabel } from "../data.js";
-import { TT } from "../temaTeresa.js";
+import { TT, temaClaro } from "../temaClaro.js";
 import { ThemeCtx } from "../JovensApp.jsx";
 import ForumPost     from './forum/ForumPost.jsx';
 import ForumComposer from './forum/ForumComposer.jsx';
@@ -41,7 +41,7 @@ function parseTimeStr(t) {
 
 export default function ForumTab({ user, data = {}, forumCollection = "forum", initialCanal = null }) {
   const light = useContext(ThemeCtx);
-  const isTeresa = user?.username === "teresa";
+  const claro = temaClaro(user);
   const [canalAtivo, setCanalAtivo] = useState(initialCanal || "anuncios");
   const [listaPosts, setListaPosts]  = useState([]);
   const [allMedals,  setAllMedals]   = useState({});
@@ -103,9 +103,9 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
               flex:"0 0 calc(33.333% - 6px)",
               display:"flex", flexDirection:"column", alignItems:"center", gap:4,
               padding:"12px 8px", borderRadius:16, cursor:"pointer", transition:"all 0.18s",
-              border: isTeresa ? `1px solid ${chColor}${sel ? "" : "80"}` : sel ? `1px solid ${chColor}60` : `1px solid ${chColor}35`,
-              background: isTeresa ? `${chColor}${sel ? "66" : "26"}` : sel ? `${chColor}18` : `${chColor}0c`,
-              color: isTeresa ? TT.texto : sel ? chColor : `${chColor}cc`,
+              border: claro ? `1px solid ${chColor}${sel ? "" : "80"}` : sel ? `1px solid ${chColor}60` : `1px solid ${chColor}35`,
+              background: claro ? `${chColor}${sel ? "66" : "26"}` : sel ? `${chColor}18` : `${chColor}0c`,
+              color: claro ? TT.texto : sel ? chColor : `${chColor}cc`,
               boxShadow: sel ? `0 0 0 1px ${chColor}25` : "none",
             }}>
               <span style={{ fontSize:20 }}>{ch.icon}</span>
@@ -119,9 +119,9 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
         <>
           {/* ── INFO DO CANAL ────────────────────────────────────────── */}
           <div style={{ margin:"12px 16px 0", padding:"12px 16px", borderRadius:16,
-            background: isTeresa ? "rgba(100,80,180,0.08)" : "rgba(255,255,255,0.04)",
+            background: claro ? "rgba(100,80,180,0.08)" : "rgba(255,255,255,0.04)",
             borderLeft:`2px solid ${CHANNEL_COLORS[canalAtivo] || CYN}60`,
-            fontSize:12, color: isTeresa ? "#4a3f80" : TXT_MUT, lineHeight:1.6 }}>
+            fontSize:12, color: claro ? "#4a3f80" : TXT_MUT, lineHeight:1.6 }}>
             {canalInfo?.desc}
             {canalInfo?.adminOnly && <span style={{ marginLeft:6, fontSize:10, fontWeight:900, color:"#f59e0b" }}>· apenas a Teresa publica</span>}
           </div>

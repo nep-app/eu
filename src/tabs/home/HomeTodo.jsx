@@ -6,7 +6,7 @@ import { nowLabel, nowFull, fmtDate, isOverdue, TASK_TYPES, CHANNELS } from "../
 import { ThemeCtx } from "../../JovensApp.jsx";
 import HomeVotacoes from "./HomeVotacoes.jsx";
 import { aviso } from "../../aviso.jsx";
-import { ICONES_TERESA } from "../../temaTeresa.js";
+import { ICONES_CLARO, temaClaro } from "../../temaClaro.js";
 
 function fmtDatePt(str) {
   if (!str || typeof str !== "string") return "";
@@ -15,9 +15,9 @@ function fmtDatePt(str) {
   return `${parseInt(d)} ${MESES[parseInt(m)-1]} ${y}`;
 }
 
-export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, setForumCanal, mencaoNotifs = [], previewMode, scrollToAgenda }) {
+export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, onLimparNotifs, setForumCanal, mencaoNotifs = [], previewMode, scrollToAgenda }) {
   const light = useContext(ThemeCtx);
-  const isTeresa = user?.username === "teresa";
+  const claro = temaClaro(user);
   const [novaTarefaTexto, setNovaTarefaTexto]       = useState("");
   const [novaTarefaData, setNovaTarefaData]         = useState("");
   const [partilharTarefaCheck, setPartilharTarefaCheck] = useState(false);
@@ -212,20 +212,9 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
       {/* ── AÇÕES PENDENTES ─────────────────────────────────────────── */}
       {acoesPendentes.length > 0 && (
         <div style={{ marginBottom:20 }}>
-          <div style={{ ...SL, fontSize:12, ...(isTeresa ? { color:"#4a3878" } : { color:"#94a3b8" }), marginBottom:10 }}>Ações Pendentes</div>
+          <div style={{ ...SL, fontSize:12, ...(claro ? { color:"#4a3878" } : { color:"#94a3b8" }), marginBottom:10 }}>Ações Pendentes</div>
           {acoesPendentes.map((item, idx) => {
-            const ICON_C = {
-              "💬": { bg:"#7860c8", border:"#5a40a8", dot:"#3e2888", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "📊": { bg:"#4a78c8", border:"#3060a8", dot:"#1e4888", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "😊": { bg:"#4aada0", border:"#388a7e", dot:"#286a60", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "🚀": { bg:"#c2410c", border:"#9a3412", dot:"#fb923c", text:"#ffffff", sub:"rgba(255,255,255,0.82)" },
-              "🧠": { bg:"#c07848", border:"#a05828", dot:"#804010", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "🔒": { bg:"#9878c8", border:"#7858a8", dot:"#584088", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "🔐": { bg:"#9878c8", border:"#7858a8", dot:"#584088", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-              "🔔": { bg:"#0f3050", border:"#1a4870", dot:"#22d3ee", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
-            };
-            const cores = isTeresa ? ICONES_TERESA : ICON_C;
-            const ls = cores[item.icon] || cores["💬"];
+            const ls = ICONES_CLARO[item.icon] || ICONES_CLARO["💬"];
             return (
             <div key={idx} onClick={item.go} style={{
               display:"flex", alignItems:"center", gap:14, padding:"14px 16px",
@@ -291,8 +280,14 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
       {notifs.length > 0 && (
         <div style={{ ...CARD, marginBottom:16 }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-            <div style={{ ...SL, fontSize:12, ...(isTeresa ? { color:"#c4b8f3" } : { color:"#94a3b8" }) }}>🔔 Notificações</div>
-            <div style={{ fontSize:11, fontWeight:900, color:CYN, background:`${CYN}18`, borderRadius:20, padding:"3px 10px" }}>{notifs.length}</div>
+            <div style={{ ...SL, fontSize:12, ...(claro ? { color:"#c4b8f3" } : { color:"#94a3b8" }) }}>🔔 Notificações</div>
+            <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+              <button onClick={onLimparNotifs} disabled={previewMode} style={{
+                background:"rgba(255,255,255,0.6)", border:"1px solid rgba(45,58,111,0.25)", color:"#2d3a6f",
+                borderRadius:20, padding:"5px 12px", fontSize:11, fontWeight:800,
+                cursor: previewMode ? "not-allowed" : "pointer" }}>🧹 Limpar todas</button>
+              <div style={{ fontSize:11, fontWeight:900, color:CYN, background:`${CYN}18`, borderRadius:20, padding:"3px 10px" }}>{notifs.length}</div>
+            </div>
           </div>
           {notifs.map(n => {
             const isForumNotif = !!n.canal || CHANNELS.some(ch => n.text?.startsWith(ch.icon)) || n.text?.startsWith("🌐") || n.text?.startsWith("📢") || n.text?.includes("reagiu à tua partilha") || n.text?.includes("comentou a tua partilha") || n.text?.includes("publicação no Fórum");
@@ -455,7 +450,7 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
               + ADD
             </button>
           </div>
-          <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color: isTeresa ? "#c4b8f3" : TXT_MUT, cursor:"pointer", marginTop:8 }}>
+          <label style={{ display:"flex", alignItems:"center", gap:8, fontSize:12, color: claro ? "#c4b8f3" : TXT_MUT, cursor:"pointer", marginTop:8 }}>
             <input type="checkbox" checked={partilharTarefaCheck} onChange={e => setPartilharTarefaCheck(e.target.checked)} style={{ display:"none" }} />
             <div style={{
               width:18, height:18, borderRadius:5, flexShrink:0,
