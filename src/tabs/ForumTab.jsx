@@ -3,6 +3,7 @@ import { collection, onSnapshot, query, orderBy, doc, getDocs, setDoc } from "fi
 import { db } from "../firebase.js";
 import { CYN, TXT_MUT, BG, PNK, GRN } from "../theme.jsx";
 import { CHANNELS, JEEP_LIST, getWeekKey, nowLabel } from "../data.js";
+import { TT } from "../temaTeresa.js";
 import { ThemeCtx } from "../JovensApp.jsx";
 import ForumPost     from './forum/ForumPost.jsx';
 import ForumComposer from './forum/ForumComposer.jsx';
@@ -102,9 +103,9 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
               flex:"0 0 calc(33.333% - 6px)",
               display:"flex", flexDirection:"column", alignItems:"center", gap:4,
               padding:"12px 8px", borderRadius:16, cursor:"pointer", transition:"all 0.18s",
-              border: sel ? `1px solid ${chColor}60` : `1px solid ${chColor}35`,
-              background: sel ? `${chColor}18` : `${chColor}0c`,
-              color: sel ? chColor : `${chColor}cc`,
+              border: isTeresa ? `1px solid ${chColor}${sel ? "" : "80"}` : sel ? `1px solid ${chColor}60` : `1px solid ${chColor}35`,
+              background: isTeresa ? `${chColor}${sel ? "66" : "26"}` : sel ? `${chColor}18` : `${chColor}0c`,
+              color: isTeresa ? TT.texto : sel ? chColor : `${chColor}cc`,
               boxShadow: sel ? `0 0 0 1px ${chColor}25` : "none",
             }}>
               <span style={{ fontSize:20 }}>{ch.icon}</span>

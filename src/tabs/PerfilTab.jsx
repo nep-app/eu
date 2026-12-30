@@ -154,8 +154,7 @@ export default function PerfilTab({ user, data, features = {} }) {
       <SubTabs
         options={[["hist","📜 Hist."],["info","ℹ️ Info"],["config","⚙️ Config"]]}
         active={subTab} onChange={setSubTab} color={PNK}
-        wrapStyle={light ? { background:"rgba(18,14,38,0.80)", border:"1px solid rgba(139,92,246,0.20)" } : {}}
-        inactiveColor={light ? "#c4b8f3" : TXT_MUT}
+        inactiveColor={TXT_MUT}
       />
 
       {/* ── HISTÓRICO ── */}

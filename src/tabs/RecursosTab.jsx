@@ -263,7 +263,7 @@ export default function RecursosTab({ user, data = {}, features = {} }) {
     <div style={{ paddingBottom:100 }}>
       {/* ── JOGO "Como te vês" aberto dentro da app (para guardar as respostas) ── */}
       {jogoUrl && (
-        <div style={{ position:"fixed", inset:0, zIndex:1000, background:"#181428", display:"flex", flexDirection:"column" }}>
+        <div className="fica-escuro" style={{ position:"fixed", inset:0, zIndex:1000, background:"#181428", display:"flex", flexDirection:"column" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"10px 14px", background:"#0f0d1e", borderBottom:"1px solid rgba(255,255,255,0.08)" }}>
             <span style={{ fontSize:12, fontWeight:800, color:"#a9beff", letterSpacing:0.4 }}>🪞 Como te vês?</span>
             <button onClick={() => setJogoUrl(null)} style={{

@@ -62,10 +62,10 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
   // Tema claro (conta teresa) precisa de texto escuro; jovens usam tema escuro.
   const light = user?.username === "teresa";
   const c = light
-    ? { bg: "linear-gradient(150deg, #ffe9b0, #ffd9c2)", border: "1.5px solid #f59e0b",
-        barBg: "rgba(180,83,9,0.14)", barBorder: "1px solid rgba(180,83,9,0.25)",
-        label: "#b45309", text: "#3f2d0b", date: "#8a6d3b", x: "rgba(0,0,0,0.4)",
-        btnBg: "rgba(37,99,235,0.12)", btnBorder: "1px solid rgba(37,99,235,0.4)", btnText: "#2563eb" }
+    ? { bg: "#ead9a6", border: "1px solid rgba(122,80,32,0.35)",
+        barBg: "rgba(122,80,32,0.12)", barBorder: "1px solid rgba(122,80,32,0.18)",
+        label: "#6b4210", text: "#12162b", date: "#5a4a2a", x: "rgba(0,0,0,0.5)",
+        btnBg: "rgba(45,58,111,0.12)", btnBorder: "1px solid rgba(45,58,111,0.35)", btnText: "#2d3a6f" }
     : { bg: "linear-gradient(150deg, rgba(255,196,61,0.14), rgba(255,79,163,0.10))", border: "1.5px solid rgba(255,196,61,0.55)",
         barBg: "rgba(255,196,61,0.16)", barBorder: "1px solid rgba(255,196,61,0.28)",
         label: YLW, text: "#f8fafc", date: "#94a3b8", x: "rgba(255,255,255,0.45)",

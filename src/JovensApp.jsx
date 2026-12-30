@@ -37,6 +37,7 @@ import DesafiosTab from "./tabs/DesafiosTab.jsx";
 import ForumTab    from "./tabs/ForumTab.jsx";
 import RecursosTab from "./tabs/RecursosTab.jsx";
 import PerfilTab   from "./tabs/PerfilTab.jsx";
+import { TT, VARS_TERESA, CSS_TERESA } from "./temaTeresa.js";
 
 const NAV = [
   ["home",     "🏠", "Início"],
@@ -46,8 +47,8 @@ const NAV = [
   ["perfil",   "👤", "Perfil"],
 ];
 
-const TERESA_BG  = "#ebe6f7";
-const TERESA_ACC = "#a78bfa"; // soft violet
+const TERESA_BG  = TT.fundo;
+const TERESA_ACC = TT.tinta;
 
 export default function JovensApp({ user, onLogout, previewMode = false, onExitPreview = null }) {
   const isTeresa = user.username === "teresa" && !previewMode;
@@ -123,13 +124,13 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       .catch(() => {});
   }, [user, previewMode]);
 
-  // Tema escuro-violeta para teresa
+  // Tema claro para teresa (cores em temaTeresa.js)
   useEffect(() => {
     if (!isTeresa) return;
     document.body.style.backgroundColor = TERESA_BG;
     document.body.style.backgroundImage = `
-      linear-gradient(rgba(139,92,246,0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(139,92,246,0.07) 1px, transparent 1px)
+      linear-gradient(${TT.linha} 1px, transparent 1px),
+      linear-gradient(90deg, ${TT.linha} 1px, transparent 1px)
     `;
     document.body.style.backgroundSize = "32px 32px";
     return () => {
@@ -161,23 +162,10 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
 
   return (
     <ThemeCtx.Provider value={light}>
-    <div style={{ minHeight:"100vh", background: isTeresa ? TERESA_BG : BG, maxWidth:420, margin:"0 auto", display:"flex", flexDirection:"column", fontFamily:"'Inter',system-ui,sans-serif",
-      ...(isTeresa && {
-        "--card-bg": "rgba(18,14,38,0.94)",
-        "--card-text": "#e8e4f8",
-        "--card-border": "rgba(139,92,246,0.16)",
-        "--card-shadow": "0 4px 24px rgba(0,0,0,0.40), inset 0 1px 0 rgba(139,92,246,0.08)",
-        "--inp-bg": "rgba(10,8,24,0.80)",
-        "--inp-border": "rgba(139,92,246,0.50)",
-        "--sl-color": "#c4b8f3",
-        "--subtabs-bg": "rgba(10,8,24,0.65)",
-      })
+    <div className={isTeresa ? "tema-teresa" : undefined} style={{ minHeight:"100vh", background: isTeresa ? TT.quadriculado : BG, maxWidth:420, margin:"0 auto", display:"flex", flexDirection:"column", fontFamily:"'Inter',system-ui,sans-serif",
+      ...(isTeresa && { ...VARS_TERESA, color: TT.texto })
     }}>
-      {isTeresa && (
-        <style>{`
-          input::placeholder, textarea::placeholder { color: rgba(196,184,243,0.55) !important; }
-        `}</style>
-      )}
+      {isTeresa && <style>{CSS_TERESA}</style>}
 
       {/* Aviso global da conta de demonstração — deixa claro que é tudo a fingir. */}
       {user.isDemo && (
@@ -189,38 +177,32 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
 
       {/* ── HEADER ─────────────────────────────────────────────────────── */}
       {isTeresa ? (
-        /* Teresa — dark violet header */
+        /* Teresa — cabeçalho claro com grelha */
         <div style={{ position:"relative", padding:"22px 20px 18px", overflow:"hidden",
-          background:"linear-gradient(160deg, #1c1530 0%, #0d0f1a 100%)",
-          borderBottom:"1px solid rgba(139,92,246,0.18)" }}>
-          {/* Violet glow */}
-          <div style={{ position:"absolute", top:-50, right:-30, width:180, height:180, borderRadius:"50%",
-            background:"radial-gradient(circle, rgba(139,92,246,0.14), transparent 68%)", pointerEvents:"none" }}/>
-          <div style={{ position:"absolute", top:-10, left:-40, width:140, height:140, borderRadius:"50%",
-            background:"radial-gradient(circle, rgba(99,102,241,0.06), transparent 70%)", pointerEvents:"none" }}/>
-
+          background: TT.quadriculadoTopo,
+          borderBottom:`1px solid ${TT.linha}` }}>
           <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", position:"relative" }}>
             <div>
-              <div style={{ fontSize:11, color:"#6b6f8a", fontWeight:500, letterSpacing:0.3 }}>Olá,</div>
-              <div style={{ fontSize:26, fontWeight:900, color:"#ede8ff", lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName}</div>
+              <div style={{ fontSize:11, color:TT.label, fontWeight:500, letterSpacing:0.3 }}>Olá,</div>
+              <div style={{ fontSize:26, fontWeight:900, color:TT.texto, lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName}</div>
               <div style={{ display:"flex", gap:6, marginTop:8, flexWrap:"wrap", alignItems:"center" }}>
                 {dayStreak > 0 && (
-                  <div style={{ fontSize:10, background:"rgba(251,146,60,0.14)", border:"1px solid rgba(251,146,60,0.30)",
-                    borderRadius:20, padding:"3px 11px", fontWeight:700, color:"#fb923c" }}>
+                  <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
+                    borderRadius:20, padding:"3px 11px", fontWeight:700, color:TT.tinta }}>
                     🔥 {dayStreak} dia{dayStreak > 1 ? "s" : ""}
                   </div>
                 )}
-                <div style={{ fontSize:10, background:"rgba(167,139,250,0.14)", border:"1px solid rgba(167,139,250,0.28)",
+                <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
                   borderRadius:20, padding:"3px 11px", fontWeight:700, color:TERESA_ACC }}>
                   ⚡ {weekXp} XP
                 </div>
               </div>
             </div>
             <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:8, flexShrink:0 }}>
-              <img src={logoImg} alt="JEEP" style={{ width:72, height:72, objectFit:"contain", opacity:0.88 }} />
+              <img src={logoImg} alt="JEEP" style={{ width:72, height:72, objectFit:"cover", borderRadius:16 }} />
               <button onClick={onLogout} style={{
-                background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.10)",
-                color:"#9490b8", padding:"6px 15px", borderRadius:20, fontSize:11,
+                background:TT.pill, border:"1px solid rgba(45,58,111,0.22)",
+                color:TT.tinta, padding:"6px 15px", borderRadius:20, fontSize:11,
                 cursor:"pointer", fontWeight:600
               }}>Sair</button>
             </div>
@@ -267,8 +249,8 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       {/* ── PRÉ-VISUALIZAR STREAK (só teresa vê — não grava nada) ───────── */}
       {isTeresa && (
         <div style={{ padding:"10px 16px", display:"flex", alignItems:"center", gap:8, flexWrap:"wrap",
-          background:"rgba(139,92,246,0.06)", borderBottom:"1px solid rgba(139,92,246,0.14)" }}>
-          <span style={{ fontSize:10, fontWeight:800, color:"#8b7fb8", letterSpacing:0.5 }}>
+          borderBottom:`1px solid ${TT.linha}` }}>
+          <span style={{ fontSize:10, fontWeight:800, color:TT.label, letterSpacing:0.5 }}>
             👁️ PRÉ-VER (só tu vês)
           </span>
           <button onClick={() => setStreakPopup({ streak:2, xp:10, medal:null })} style={{
@@ -326,8 +308,8 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       {/* ── NAV BAR ────────────────────────────────────────────────────── */}
       <div style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)",
         width:"100%", maxWidth:420, zIndex:100,
-        background: isTeresa ? "rgba(10,8,22,0.97)" : "rgba(7,21,41,0.97)", backdropFilter:"blur(24px)",
-        borderTop: isTeresa ? "1px solid rgba(139,92,246,0.14)" : "1px solid rgba(255,255,255,0.06)",
+        background: isTeresa ? "rgba(235,238,245,0.97)" : "rgba(7,21,41,0.97)", backdropFilter:"blur(24px)",
+        borderTop: isTeresa ? "1px solid rgba(45,58,111,0.16)" : "1px solid rgba(255,255,255,0.06)",
         display:"flex", padding:"12px 0 28px" }}>
         {NAV.map(([id, icon, label]) => {
           const active = tab === id;
@@ -362,7 +344,7 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
 
       {/* ── POP-UP DE STREAK DE ENTRADAS ───────────────────────────────── */}
       {streakPopup && (
-        <div onClick={() => setStreakPopup(null)} style={{
+        <div className="fica-escuro" onClick={() => setStreakPopup(null)} style={{
           position:"fixed", inset:0, background:"rgba(4,10,22,0.92)", zIndex:2000,
           display:"flex", alignItems:"center", justifyContent:"center", padding:28,
           animation:"fadeUp 0.25s ease" }}>

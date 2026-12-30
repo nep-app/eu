@@ -6,6 +6,7 @@ import { nowLabel, nowFull, fmtDate, isOverdue, TASK_TYPES, CHANNELS } from "../
 import { ThemeCtx } from "../../JovensApp.jsx";
 import HomeVotacoes from "./HomeVotacoes.jsx";
 import { aviso } from "../../aviso.jsx";
+import { ICONES_TERESA } from "../../temaTeresa.js";
 
 function fmtDatePt(str) {
   if (!str || typeof str !== "string") return "";
@@ -223,7 +224,8 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
               "🔐": { bg:"#9878c8", border:"#7858a8", dot:"#584088", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
               "🔔": { bg:"#0f3050", border:"#1a4870", dot:"#22d3ee", text:"#ffffff", sub:"rgba(255,255,255,0.78)" },
             };
-            const ls = ICON_C[item.icon] || ICON_C["💬"];
+            const cores = isTeresa ? ICONES_TERESA : ICON_C;
+            const ls = cores[item.icon] || cores["💬"];
             return (
             <div key={idx} onClick={item.go} style={{
               display:"flex", alignItems:"center", gap:14, padding:"14px 16px",
