@@ -272,7 +272,7 @@ const ADMIN_TABS = [
             </div>
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               <ListaJovens lista={JEEP_8} render={j => (
-                <button key={j.username} onClick={() => setPreviewUser(j)} style={{
+                <button key={j.username} onClick={() => setPreviewUser({ ...j, realName: j.name })} style={{
                   display:"flex", alignItems:"center", gap:14, padding:"14px 16px",
                   background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`,
                   borderLeft:`4px solid ${j.color}`, borderRadius:14, cursor:"pointer",
