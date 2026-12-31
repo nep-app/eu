@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { db } from "../../firebase.js";
-import { CARD, SL, CYN, GRN, Linkify } from "../../theme.jsx";
+import { CARD, GRN, Linkify } from "../../theme.jsx";
 import { isOverdue, CHANNELS, grupoForum, rodaFeita, raioXFeito } from "../../data.js";
 import { useVotacoes } from "./HomeVotacoes.jsx";
 import CorpoMissao from "./HomeMissoes.jsx";
-import { ICONES_CLARO } from "../../temaClaro.js";
+import { ICONES_CLARO, CARTOES_SUAVES } from "../../temaClaro.js";
 
 function fmtDatePt(str) {
   if (!str || typeof str !== "string") return "";
@@ -130,8 +130,8 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const nadaPorFazer = acoesPendentes.length === 0 && ![...missoes, ...polls].some(x => !x.feito);
   return (
     <div style={{ marginBottom:24 }}>
-      <CartaoVerMais nome="🎯 Missão Especial" itens={missoes} aberta={aberta} alternar={alternar} riscar />
-      <CartaoVerMais nome={polls.length > 1 ? "🗳️ Votações" : "🗳️ Votação"} itens={polls} aberta={aberta} alternar={alternar} abrir="Votar" borda={CYN} />
+      <CartaoVerMais icone="🎯" nome="Missão especial" cor={CARTOES_SUAVES.missao} itens={missoes} aberta={aberta} alternar={alternar} riscar />
+      <CartaoVerMais icone="🗳️" nome={polls.length > 1 ? "Votações" : "Votação"} cor={CARTOES_SUAVES.votacao} itens={polls} aberta={aberta} alternar={alternar} abrir="Votar" />
       {nadaPorFazer && (
         <div style={{ ...CARD, marginBottom:10, fontSize:14, fontWeight:700 }}>Tens tudo em dia. 🎉</div>
       )}
@@ -166,24 +166,28 @@ function Prazo({ data }) {
   );
 }
 
-// Missões e votações: o cartão lavanda de sempre, para não parecerem Ações
-// Pendentes (a Teresa não quer as cores das outras linhas aqui). Fechado mostra
+// Missões e votações: cartão com cor suave e título grande, para não parecerem
+// Ações Pendentes (a Teresa não quer as cores das outras linhas aqui). Fechado mostra
 // uma linha por cada uma; o botão abre-a no sítio.
-function CartaoVerMais({ nome, itens, aberta, alternar, abrir = "Ver mais", borda = null, riscar = false }) {
+function CartaoVerMais({ icone, nome, cor, itens, aberta, alternar, abrir = "Ver mais", riscar = false }) {
   if (itens.length === 0) return null;
   const feitas = itens.filter(x => x.feito).length;
   return (
-    <div style={{ ...CARD, marginBottom:12, padding:"16px 16px 8px", ...(borda ? { border:`1.5px solid ${borda}` } : {}) }}>
-      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
-        <div style={{ ...SL, marginBottom:0 }}>{nome}</div>
-        <div style={{ fontSize:11, fontWeight:800, color: feitas === itens.length ? GRN : CYN }}>{feitas}/{itens.length}</div>
+    <div style={{ ...CARD, marginBottom:12, padding:"16px 16px 8px", background:cor.bg, border:`1.5px solid ${cor.borda}` }}>
+      <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
+        <div style={{ fontSize:22, lineHeight:1 }}>{icone}</div>
+        <div style={{ flex:1, fontSize:17, fontWeight:900, color:cor.texto }}>{nome}</div>
+        <div style={{ fontSize:12, fontWeight:800, color:cor.texto }}>{feitas}/{itens.length}</div>
+      </div>
+      <div style={{ height:4, background:"rgba(45,58,111,0.12)", borderRadius:4, marginBottom:14, overflow:"hidden" }}>
+        <div style={{ height:"100%", width:`${(feitas / itens.length) * 100}%`, background:cor.texto, borderRadius:4, transition:"width 0.5s ease" }} />
       </div>
       {itens.map(x => {
         const aberto = aberta === x.id;
         return (
           <div key={x.id} style={{ padding:"12px 14px", borderRadius:16, marginBottom:8,
-            background: x.feito ? "rgba(74,222,128,0.06)" : "rgba(255,255,255,0.03)",
-            border: x.feito ? "1px solid rgba(74,222,128,0.25)" : "1px solid rgba(255,255,255,0.05)" }}>
+            background: x.feito ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.55)",
+            border:"1px solid rgba(45,58,111,0.12)" }}>
             <div onClick={x.corpo ? () => alternar(x.id) : undefined} aria-expanded={x.corpo ? aberto : undefined}
               style={{ display:"flex", alignItems:"center", gap:12, cursor: x.corpo ? "pointer" : "default" }}>
               {x.feito && (
@@ -199,7 +203,7 @@ function CartaoVerMais({ nome, itens, aberta, alternar, abrir = "Ver mais", bord
                 {x.nota ? <div style={{ fontSize:11, color:"#94a3b8", fontStyle:"italic", marginTop:3 }}>{x.nota}</div> : <Prazo data={x.prazo} />}
               </div>
               {x.corpo && (
-                <button type="button" style={{ flexShrink:0, background:"rgba(255,255,255,0.6)", color:"#2d3a6f", border:"1px solid rgba(45,58,111,0.25)",
+                <button type="button" style={{ flexShrink:0, background:"rgba(255,255,255,0.6)", color:cor.texto, border:`1px solid ${cor.borda}`,
                   borderRadius:20, padding:"6px 13px", fontSize:12, fontWeight:800, cursor:"pointer" }}>
                   {aberto ? "Fechar ▴" : x.feito ? "Ver ▾" : `${abrir} ▾`}
                 </button>

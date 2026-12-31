@@ -49,6 +49,12 @@ export const ICONES_CLARO = {
   "🔍": CARTOES_CLARO.ceu,       // Raio-X do projeto
 };
 
+// Missão especial e votações: cores mais suaves do que as das Ações Pendentes.
+export const CARTOES_SUAVES = {
+  missao:  { bg:"#d3e9dd", borda:"#8fc2a9", texto:"#1c5540" },
+  votacao: { bg:"#e6d8f1", borda:"#b99fd3", texto:"#543078" },
+};
+
 // Caixas do painel de admin: as mesmas famílias de cor, um pouco mais claras
 // porque levam letra pequena e botões dentro. Rodam por ordem na página.
 export const CAIXAS_ADMIN = [
