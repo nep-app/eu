@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, getDocs, onSnapshot } from "firebase/firestore";
 import { db } from "../../firebase.js";
-import { CARD, Linkify } from "../../theme.jsx";
+import { CARD, SL, CYN, GRN, Linkify } from "../../theme.jsx";
 import { isOverdue, CHANNELS, grupoForum, rodaFeita, raioXFeito } from "../../data.js";
 import { useVotacoes } from "./HomeVotacoes.jsx";
 import CorpoMissao from "./HomeMissoes.jsx";
@@ -116,11 +116,11 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const missoes = (data.missions || []).filter(m => !m.encerrada)
     .map(m => {
       const feita = feitas.includes(m.id), nota = (uData.missionNotes || {})[m.id];
-      return { id:"missao:" + m.id, texto:m.text, feito:feita, prazo:m.prazo, nota: feita ? (nota ? `Feita ✓ «${nota}»` : "Feita ✓") : null,
+      return { id:"missao:" + m.id, texto:m.text, feito:feita, prazo:m.prazo, nota: feita ? (nota ? `"${nota}"` : "Feita") : null,
         corpo: feita ? null : () => <CorpoMissao user={user} data={data} missao={m} /> };
     }).sort((a, b) => a.feito - b.feito);
   const polls = votacoes.lista.map(p => ({
-    id:"voto:" + p.id, texto:p.title, feito: !votacoes.porFazer(p), nota: votacoes.porFazer(p) ? null : "Já votaste ✓",
+    id:"voto:" + p.id, texto:p.title, feito: !votacoes.porFazer(p), nota: votacoes.porFazer(p) ? null : "Já votaste",
     corpo: () => votacoes.cartao(p, () => setAberta(null)),
   })).sort((a, b) => a.feito - b.feito);
 
@@ -130,8 +130,8 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const nadaPorFazer = acoesPendentes.length === 0 && ![...missoes, ...polls].some(x => !x.feito);
   return (
     <div style={{ marginBottom:24 }}>
-      <CartaoVerMais icone="🎯" nome="Missão especial" itens={missoes} aberta={aberta} alternar={alternar} abrir="Ver mais" />
-      <CartaoVerMais icone="🗳️" nome={polls.length > 1 ? "Votações" : "Votação"} itens={polls} aberta={aberta} alternar={alternar} abrir="Votar" />
+      <CartaoVerMais nome="🎯 Missão Especial" itens={missoes} aberta={aberta} alternar={alternar} riscar />
+      <CartaoVerMais nome={polls.length > 1 ? "🗳️ Votações" : "🗳️ Votação"} itens={polls} aberta={aberta} alternar={alternar} abrir="Votar" borda={CYN} />
       {nadaPorFazer && (
         <div style={{ ...CARD, marginBottom:10, fontSize:14, fontWeight:700 }}>Tens tudo em dia. 🎉</div>
       )}
@@ -166,39 +166,46 @@ function Prazo({ data }) {
   );
 }
 
-const CLARINHO = { "🎯":"#fbe6cd", "🗳️":"#eff2d2" };
-
-// Cartão de missões ou de votações: uma linha por cada uma, com o botão que a
-// abre no sítio. É diferente de propósito das Ações Pendentes, que mudam de ecrã.
-function CartaoVerMais({ icone, nome, itens, aberta, alternar, abrir }) {
+// Missões e votações: o cartão lavanda de sempre, para não parecerem Ações
+// Pendentes (a Teresa não quer as cores das outras linhas aqui). Fechado mostra
+// uma linha por cada uma; o botão abre-a no sítio.
+function CartaoVerMais({ nome, itens, aberta, alternar, abrir = "Ver mais", borda = null, riscar = false }) {
   if (itens.length === 0) return null;
-  const cor = ICONES_CLARO[icone];
+  const feitas = itens.filter(x => x.feito).length;
   return (
-    <div style={{ borderRadius:20, marginBottom:12, overflow:"hidden", background:CLARINHO[icone], border:`1.5px solid ${cor.dot}` }}>
-      <div style={{ padding:"8px 16px", background:cor.bg, fontSize:11, fontWeight:900, letterSpacing:1.5, textTransform:"uppercase", color:cor.text }}>
-        {icone} {nome}
+    <div style={{ ...CARD, marginBottom:12, padding:"16px 16px 8px", ...(borda ? { border:`1.5px solid ${borda}` } : {}) }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
+        <div style={{ ...SL, marginBottom:0 }}>{nome}</div>
+        <div style={{ fontSize:11, fontWeight:800, color: feitas === itens.length ? GRN : CYN }}>{feitas}/{itens.length}</div>
       </div>
-      {itens.map((x, i) => {
+      {itens.map(x => {
         const aberto = aberta === x.id;
         return (
-          <div key={x.id} style={{ padding:"12px 16px", borderTop: i ? `1px solid ${cor.border}` : "none" }}>
+          <div key={x.id} style={{ padding:"12px 14px", borderRadius:16, marginBottom:8,
+            background: x.feito ? "rgba(74,222,128,0.06)" : "rgba(255,255,255,0.03)",
+            border: x.feito ? "1px solid rgba(74,222,128,0.25)" : "1px solid rgba(255,255,255,0.05)" }}>
             <div onClick={x.corpo ? () => alternar(x.id) : undefined} aria-expanded={x.corpo ? aberto : undefined}
               style={{ display:"flex", alignItems:"center", gap:12, cursor: x.corpo ? "pointer" : "default" }}>
+              {x.feito && (
+                <div style={{ width:22, height:22, borderRadius:7, flexShrink:0, background:GRN, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                  <span style={{ color:"#070b14", fontWeight:900, fontSize:12 }}>✓</span>
+                </div>
+              )}
               <div style={{ flex:1, minWidth:0 }}>
-                <div style={{ fontSize:14, fontWeight: x.feito ? 600 : 800, color:"#12162b", lineHeight:1.4,
+                <div style={{ fontSize:14, fontWeight:600, color: x.feito && riscar ? "#64748b" : "#f1f5f9", textDecoration: x.feito && riscar ? "line-through" : "none", lineHeight:1.4,
                   ...(aberto ? {} : { display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical", overflow:"hidden" }) }}>
                   <Linkify>{x.texto}</Linkify>
                 </div>
-                {x.nota ? <div style={{ fontSize:11, fontWeight:700, color:"#2d3a6f", marginTop:3 }}>{x.nota}</div> : <Prazo data={x.prazo} />}
+                {x.nota ? <div style={{ fontSize:11, color:"#94a3b8", fontStyle:"italic", marginTop:3 }}>{x.nota}</div> : <Prazo data={x.prazo} />}
               </div>
               {x.corpo && (
-                <button type="button" style={{ flexShrink:0, background: x.feito || aberto ? "rgba(255,255,255,0.7)" : cor.dot, color: x.feito || aberto ? "#12162b" : "#ffffff",
-                  border:`1px solid ${cor.dot}`, borderRadius:20, padding:"6px 13px", fontSize:12, fontWeight:800, cursor:"pointer" }}>
+                <button type="button" style={{ flexShrink:0, background:"rgba(255,255,255,0.6)", color:"#2d3a6f", border:"1px solid rgba(45,58,111,0.25)",
+                  borderRadius:20, padding:"6px 13px", fontSize:12, fontWeight:800, cursor:"pointer" }}>
                   {aberto ? "Fechar ▴" : x.feito ? "Ver ▾" : `${abrir} ▾`}
                 </button>
               )}
             </div>
-            {aberto && x.corpo && <div style={{ marginTop:12, color:"#12162b" }}>{x.corpo()}</div>}
+            {aberto && x.corpo && <div style={{ marginTop:12 }}>{x.corpo()}</div>}
           </div>
         );
       })}

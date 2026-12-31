@@ -34,10 +34,6 @@ export const CARTOES_CLARO = {
   cinza:    cartao("#bcc0cd", "#454a5e"),
   coral:    cartao("#e0a28c", "#7a2f1c"),
   ceu:      cartao("#96c8e6", "#14506f"),
-  laranja:  cartao("#f0b56e", "#73400a"),
-  lima:     cartao("#d3dc84", "#505a10"),
-  turquesa: cartao("#86d3d6", "#0d5056"),
-  magenta:  cartao("#d6a2dc", "#66236c"),
 };
 // Ações Pendentes: cada tipo tem a sua cor, para não se confundirem.
 export const ICONES_CLARO = {
@@ -51,10 +47,6 @@ export const ICONES_CLARO = {
   "🔔": CARTOES_CLARO.cinza,     // menções
   "🌸": CARTOES_CLARO.coral,     // Roda da Vida
   "🔍": CARTOES_CLARO.ceu,       // Raio-X do projeto
-  "🎯": CARTOES_CLARO.laranja,   // missão especial
-  "🗳️": CARTOES_CLARO.lima,      // votação
-  "📅": CARTOES_CLARO.turquesa,  // evento proposto
-  "📩": CARTOES_CLARO.magenta,   // sugestão de tarefa
 };
 
 // Caixas do painel de admin: as mesmas famílias de cor, um pouco mais claras
