@@ -1074,7 +1074,7 @@ export default function AdminUsers({ amMedals, setAmMedals, allShared, weekStart
 
       {/* MODAL DE ATRIBUIÇÃO DE MEDALHA */}
       {medalModal && (
-        <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.88)", zIndex:1100,
+        <div style={{ position:"fixed", inset:0, background:"rgba(45,58,111,0.60)", zIndex:1100,
           display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
           <div style={{ ...CARD, maxWidth:360, width:"100%", padding:28 }}>
             <div style={{ fontSize:48, textAlign:"center", marginBottom:8 }}>{medalModal.medal.icon}</div>

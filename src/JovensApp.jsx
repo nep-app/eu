@@ -37,7 +37,7 @@ import DesafiosTab from "./tabs/DesafiosTab.jsx";
 import ForumTab    from "./tabs/ForumTab.jsx";
 import RecursosTab from "./tabs/RecursosTab.jsx";
 import PerfilTab   from "./tabs/PerfilTab.jsx";
-import { TT, VARS_CLARO, CSS_CLARO } from "./temaClaro.js";
+import { TT, VARS_CLARO, CSS_CLARO, usarFundoClaro } from "./temaClaro.js";
 
 const NAV = [
   ["home",     "🏠", "Início"],
@@ -122,22 +122,7 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       .catch(() => {});
   }, [user, previewMode]);
 
-  // Fundo da página no tema claro (cores em temaClaro.js); repõe o escuro ao sair
-  useEffect(() => {
-    document.body.style.backgroundColor = TT.fundo;
-    document.body.style.backgroundImage = `
-      linear-gradient(${TT.linha} 1px, transparent 1px),
-      linear-gradient(90deg, ${TT.linha} 1px, transparent 1px)
-    `;
-    document.body.style.backgroundSize = "32px 32px";
-    return () => {
-      document.body.style.backgroundColor = "#071529";
-      document.body.style.backgroundImage = `
-        linear-gradient(rgba(50,199,255,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(50,199,255,0.04) 1px, transparent 1px)
-      `;
-    };
-  }, []);
+  usarFundoClaro(); // fundo da página no tema claro
 
   const ud = allData.userData;
   const dayStreak = ud.loginStreak || 0; // contador no topo = streak de entradas

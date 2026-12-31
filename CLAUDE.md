@@ -135,7 +135,7 @@ functions/
 
 **Fonte:** `Inter` (Google Fonts), pesos 400–900. Fallback system-ui.
 
-**Paleta** (tema escuro — painel de admin e login; estética "neon sobre navy"):
+**Paleta** (cores de base; o login usa-as em tema escuro — estética "neon sobre navy"):
 | Nome | Hex | Uso |
 |---|---|---|
 | `BG` | `#071529` | fundo (navy profundo) |
@@ -163,12 +163,13 @@ Cada jovem tem uma **cor própria** (`JEEP_LIST`) usada em avatares/nomes.
   (`button:active { scale(0.96) }`). Scrollbars escondidas.
 - Estados (`PS`): `urgent` (vermelho), `pending` (amarelo), `new` (roxo),
   cada um com dot + badge.
-- **App dos jovens: tema claro** (desde 30/12/2026), todo em `src/temaClaro.js`:
+- **App dos jovens e painel de admin: tema claro** (desde 31/12/2026), todo em `src/temaClaro.js`:
   lavanda quadriculada, cartões azul/verde/caramelo/lilás, letras quase pretas e
   sempre o logo verdadeiro. Sobrepõe as variáveis `--card-*` e troca por CSS as
   cores claras escritas à mão nos componentes (uma cor nova pode ter de entrar lá).
-  `.fica-escuro` marca as janelas que continuam escuras.
-- **Painel de admin e login: tema escuro** (a paleta acima).
+  `.fica-escuro` marca as janelas que continuam escuras. Nas Ações Pendentes cada
+  tipo tem a sua cor (`ICONES_CLARO`): não repetir cores entre tipos.
+- **Só o login fica no tema escuro** (a paleta acima).
 
 **Preferências de UX observadas:**
 - UI simples e direta; explicações claras em português para os jovens.

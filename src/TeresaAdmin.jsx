@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { collection, onSnapshot, doc, getDoc, setDoc, query, orderBy } from "firebase/firestore";
 import { db, registarPushNotifications, revalidarPush } from "./firebase.js";
-import { BG, CYN, AppIcon } from "./theme.jsx";
+import { CYN, AppIcon } from "./theme.jsx";
+import { TT, VARS_CLARO, CSS_CLARO, usarFundoClaro } from "./temaClaro.js";
 import { upd, getWeekKey, nowLabel, ALLOWED_USERNAMES, JEEP_LIST, SPECIAL_USERS } from "./data.js";
 
 // ── IMPORTAÇÃO DAS FATIAS ──
@@ -21,6 +22,7 @@ const JEEP_8 = JEEP_LIST.filter(j => !["teresa","ricardo","demo"].includes(j.use
 export default function TeresaAdmin({ user, onLogout }) {
   const [adminTab, setAdminTab] = useState("geral");
   const [previewUser, setPreviewUser] = useState(null);
+  usarFundoClaro();
 
   // ── DADOS GLOBAIS DA COORDENAÇÃO ──
   const [allShared, setAllShared] = useState({});
@@ -175,16 +177,17 @@ const ADMIN_TABS = [
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: BG, fontFamily: "system-ui,sans-serif", color: "white" }}>
+    <div className="tema-claro" style={{ minHeight: "100vh", background: TT.quadriculado, fontFamily: "system-ui,sans-serif", ...VARS_CLARO, color: TT.texto }}>
+      <style>{CSS_CLARO}</style>
       
       {/* HEADER FIXO */}
       <div style={{ 
-        background: "rgba(15, 23, 42, 0.8)", 
+        background: TT.quadriculadoTopo, 
         padding: "16px 20px 20px", 
         display: "flex", 
         alignItems: "center", 
         justifyContent: "space-between", 
-        borderBottom: "1px solid rgba(34, 211, 238, 0.2)" 
+        borderBottom: `1px solid ${TT.linha}` 
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <AppIcon size={40}/>
@@ -210,9 +213,9 @@ const ADMIN_TABS = [
             </button>
           )}
           <button onClick={onLogout} style={{
-            background: "rgba(255,255,255,0.1)",
-            border: "1px solid rgba(255,255,255,0.2)",
-            color: "white", padding: "7px 16px",
+            background: TT.pill,
+            border: "1px solid rgba(45,58,111,0.22)",
+            color: TT.tinta, padding: "7px 16px",
             borderRadius: 20, fontSize: 12,
             cursor: "pointer", fontWeight: 600
           }}>Sair</button>
@@ -221,7 +224,7 @@ const ADMIN_TABS = [
 
       
       {/* NAVEGAÇÃO DE TABS */}
-      <div style={{ display: "flex", gap: 0, background: "rgba(0,0,0,0.5)", overflowX: "auto" }}>
+      <div style={{ display: "flex", gap: 0, background: "rgba(255,255,255,0.55)", overflowX: "auto" }}>
         {ADMIN_TABS.map(t => {
           let isA = adminTab === t[0];
           return (
@@ -230,14 +233,14 @@ const ADMIN_TABS = [
               onClick={() => setAdminTab(t[0])} 
               style={{ 
                 padding: "12px 16px", 
-                background: isA ? "rgba(34, 211, 238, 0.1)" : "transparent", 
+                background: isA ? "#cdd3e8" : "transparent", 
                 color: isA ? CYN : "#94a3b8", 
                 border: "none", 
                 fontSize: 12, 
                 fontWeight: 800, 
                 cursor: "pointer", 
                 whiteSpace: "nowrap", 
-                borderBottom: isA ? `2px solid ${CYN}` : "2px solid transparent" 
+                borderBottom: isA ? `2px solid ${TT.tinta}` : "2px solid transparent" 
               }}
             >
               {t[1]}
