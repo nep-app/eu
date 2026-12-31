@@ -382,7 +382,7 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
                 <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", borderRadius:12, background:"rgba(0,0,0,0.2)" }}>
                   <div>
                     <div style={{ fontSize:12, fontWeight:800 }}>
-                      {!cap1.unlocked ? "🔐 Fechada" : cap1.locked ? "✅ Entregue pelo jovem" : "📝 Aberta para escrita"}
+                      {cap1.locked ? "✅ Entregue pelo jovem" : cap1.unlocked ? "📝 Aberta para escrita" : "🔐 Fechada"}
                     </div>
                     {cap1.locked && cap1.sealedAt && <div style={{ fontSize:10, color:"#64748b", marginTop:2 }}>Selada: {cap1.sealedAt}{cap1.lockedDate ? ` · abre sozinha a ${cap1.lockedDate}` : ""}</div>}
                   </div>
@@ -415,7 +415,7 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"12px 14px", borderRadius:12, background:"rgba(0,0,0,0.2)" }}>
                     <div>
                       <div style={{ fontSize:12, fontWeight:800 }}>
-                        {!cap2.unlocked ? "🔐 Fechada" : cap2.locked ? "✅ Entregue" : "📝 Aberta para escrita"}
+                        {cap2.locked ? "✅ Entregue" : cap2.unlocked ? "📝 Aberta para escrita" : "🔐 Fechada"}
                       </div>
                       {cap2.locked && cap2.sealedAt && <div style={{ fontSize:10, color:"#64748b", marginTop:2 }}>Selada: {cap2.sealedAt}</div>}
                     </div>

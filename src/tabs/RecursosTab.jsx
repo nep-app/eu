@@ -62,11 +62,11 @@ const VAZIO = {
   doc:  "Ainda não há documentos disponíveis.",
 };
 
-export default function RecursosTab({ user, data = {}, features = {} }) {
+export default function RecursosTab({ user, data = {}, features = {}, initialAtividade = null }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
-  const [secao, setSecao] = useState("pia");
-  const [atividade, setAtividade] = useState(null); // dentro de "Atividades": null|"roda"|"capsula"
+  const [secao, setSecao] = useState(initialAtividade ? "jogo" : "pia");
+  const [atividade, setAtividade] = useState(initialAtividade); // dentro de "Atividades": null|"roda"|"capsula"
   const [recursosDb, setRecursosDb] = useState([]);
   const [arcadeCfg, setArcadeCfg] = useState({ users: [], jogos: {} });
   const [jogoUrl, setJogoUrl] = useState(null);   // jogo "Como te vês" aberto dentro da app (iframe)

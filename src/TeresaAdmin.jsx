@@ -249,7 +249,7 @@ const ADMIN_TABS = [
         })}
       </div>
 
-      <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 16px" }}>
+      <div className="admin-cores" style={{ maxWidth: 720, margin: "0 auto", padding: "20px 16px" }}>
         {/* RENDERIZAÇÃO DAS FATIAS */}
         {adminTab === "geral"     && <AdminGeral allShared={allShared} leaderboard={leaderboard} adminNotifs={adminNotifs} setAdminTab={setAdminTab} />}
         {adminTab === "jovens"    && <AdminJovens amMedals={amMedals} setAmMedals={setAmMedals} allShared={allShared} weekStartTs={weekStartTs} />}

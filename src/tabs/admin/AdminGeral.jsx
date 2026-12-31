@@ -4,6 +4,7 @@ import { db } from "../../firebase.js";
 import { CARD, SL, CYN, GRN, Btn, INP, PNK } from "../../theme.jsx";
 import { nowLabel, nowFull, fmtDate, getWeekKey, buildAutoavEntry, ALLOWED_USERNAMES, ALLOWED_ATIVOS, JEEP_LIST, JEEP_ATIVOS } from "../../data.js";
 import Agendador from "./Agendador.jsx";
+import AdminCapsulas from "./AdminCapsulas.jsx";
 import { aviso } from "../../aviso.jsx";
 
 export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdminTab }) {
@@ -262,6 +263,9 @@ export default function AdminGeral({ allShared, leaderboard, adminNotifs, setAdm
           })}
         </div>
       </div>
+
+      {/* 0a. CÁPSULAS DO TEMPO */}
+      <AdminCapsulas allShared={allShared} />
 
       {/* 0b. UTILIZADOR DEMO */}
       <div style={CARD}>

@@ -15,7 +15,7 @@ function fmtDatePt(str) {
   return `${parseInt(d)} ${MESES[parseInt(m)-1]} ${y}`;
 }
 
-export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, onLimparNotifs, setForumCanal, mencaoNotifs = [], previewMode, scrollToAgenda }) {
+export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, onLimparNotifs, setForumCanal, setPiaAtividade, mencaoNotifs = [], previewMode, scrollToAgenda }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
   const [novaTarefaTexto, setNovaTarefaTexto]       = useState("");
@@ -129,8 +129,10 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   });
   const cap  = uData.cap  || {};
   const cap2 = uData.cap2 || {};
-  if (cap.unlocked  && !cap.locked)  acoesPendentes.push({ status:"new", icon:"🔒", title:"Cápsula de Dezembro",  sub:"Escreve a tua mensagem para o futuro", ts:0, go:() => setTab("perfil") });
-  if (cap2.unlocked && !cap2.locked) acoesPendentes.push({ status:"new", icon:"🔐", title:"Cápsula Final",         sub:"A Teresa desbloqueou a tua cápsula final", ts:0, go:() => setTab("perfil") });
+  // As cápsulas estão em PIA + → Atividades (já não no Perfil).
+  const irParaCapsulas = () => { setPiaAtividade && setPiaAtividade("capsula"); setTab("pia"); };
+  if (cap.unlocked  && !cap.locked)  acoesPendentes.push({ status:"new", icon:"🔒", title:"Cápsula de Dezembro",  sub:"Escreve a tua mensagem para o futuro", ts:0, go:irParaCapsulas });
+  if (cap2.unlocked && !cap2.locked) acoesPendentes.push({ status:"new", icon:"🔐", title:"Cápsula Final",         sub:"A Teresa desbloqueou a tua cápsula final", ts:0, go:irParaCapsulas });
   mencaoNotifs.forEach(n => acoesPendentes.push({
     status:"new", icon:"🔔",
     title:"Foste mencionado no fórum",

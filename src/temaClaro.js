@@ -45,6 +45,13 @@ export const ICONES_CLARO = {
   "🔔": CARTOES_CLARO.cinza,     // menções
 };
 
+// Caixas do painel de admin: as mesmas famílias de cor, um pouco mais claras
+// porque levam letra pequena e botões dentro. Rodam por ordem na página.
+const CAIXAS_ADMIN = [
+  ["#b9c2e0", CARTOES_CLARO.azul], ["#acd4d0", CARTOES_CLARO.verde], ["#e2caab", CARTOES_CLARO.caramelo],
+  ["#cdbedc", CARTOES_CLARO.lilas], ["#eedd9f", CARTOES_CLARO.amarelo], ["#e8c1cf", CARTOES_CLARO.rosa],
+];
+
 export const VARS_CLARO = {
   "--card-bg": "#cdd3e8",
   "--card-text": TT.texto,
@@ -107,6 +114,8 @@ export const CSS_CLARO = [
   // Roda da Vida (SVG): nomes das áreas e teia.
   `.tema-claro svg text[fill="#B8C7DA"] { fill: ${TT.texto}; }`,
   `.tema-claro svg [stroke="rgba(50,199,255,0.08)"] { stroke: rgba(45,58,111,0.25); }`,
+  ...CAIXAS_ADMIN.map(([bg, { dot }], i) =>
+    `.admin-cores [style*="background: var(--card-bg"]:nth-child(${CAIXAS_ADMIN.length}n+${i + 1}) { background:${bg} !important; border-left:5px solid ${dot} !important; }`),
   `.tema-claro input::placeholder, .tema-claro textarea::placeholder { color: rgba(11,14,28,0.55) !important; }`,
 ].join("\n");
 
