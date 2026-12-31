@@ -26,11 +26,21 @@ export const CARTOES_CLARO = {
   verde:    cartao("#8ebfbc", "#1e5c57"),
   caramelo: cartao("#c8a882", "#7a5020"),
   lilas:    cartao("#af9ec0", "#49306a"),
+  amarelo:  cartao("#e6cf7f", "#6b5210"),
+  rosa:     cartao("#d9a5b8", "#7d2a4a"),
+  salva:    cartao("#b5c497", "#4a5b25"),
+  cinza:    cartao("#bcc0cd", "#454a5e"),
 };
+// Ações Pendentes: cada tipo tem a sua cor, para não se confundirem.
 export const ICONES_CLARO = {
-  "💬": CARTOES_CLARO.azul,     "📊": CARTOES_CLARO.azul,  "🔔": CARTOES_CLARO.azul,
-  "😊": CARTOES_CLARO.verde,    "🚀": CARTOES_CLARO.caramelo,
-  "🧠": CARTOES_CLARO.caramelo, "🔒": CARTOES_CLARO.lilas, "🔐": CARTOES_CLARO.lilas,
+  "📊": CARTOES_CLARO.azul,      // autoavaliação
+  "💬": CARTOES_CLARO.amarelo,   // pergunta da semana
+  "❓": CARTOES_CLARO.rosa,      // pergunta no fórum
+  "😊": CARTOES_CLARO.verde,     // satisfação
+  "🚀": CARTOES_CLARO.caramelo,  // PIA
+  "🧠": CARTOES_CLARO.salva,     // dilema
+  "🔒": CARTOES_CLARO.lilas, "🔐": CARTOES_CLARO.lilas, // cápsulas
+  "🔔": CARTOES_CLARO.cinza,     // menções
 };
 
 export const VARS_CLARO = {
