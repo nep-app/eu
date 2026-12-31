@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, doc, updateDoc, addDoc, increment, arrayUnion } from "firebase/firestore";
 import { db, notifyAdmin } from "../../firebase.js";
-import { CARD, SL, CYN } from "../../theme.jsx";
+import { CYN } from "../../theme.jsx";
 import { nowFull } from "../../data.js";
 
-export default function HomeVotacoes({ user }) {
+// Votações ativas para este jovem. `cartao(poll)` desenha o conteúdo de uma, para
+// dentro da linha dela na lista «Para fazer».
+export function useVotacoes(user) {
   const [polls, setPolls] = useState([]);
   // Votações que o jovem reabriu com "✏️ Alterar" nesta sessão. Quem já votou
   // vê a vista-resumo por omissão — mesmo depois de fechar e voltar a abrir a
@@ -124,38 +126,27 @@ export default function HomeVotacoes({ user }) {
   }
 
   const pollsToShow = isDemo ? [demoPoll, ...polls] : polls;
-  if (pollsToShow.length === 0) return null;
+  const abrir  = id => setAbertos(prev => new Set(prev).add(id));
+  const fechar = id => setAbertos(prev => { const n = new Set(prev); n.delete(id); return n; });
+  const testeUser = user.username === "teresa";
+  const opcoesDe = poll => testeUser
+    ? [...(poll.options || []), ...((poll.outrosTeste || []).filter(o => !(poll.options || []).includes(o)))]
+    : (poll.options || []);
+  const escolhiEm = (poll, op) => ((testeUser ? poll.votesTeste : poll.votes) || {})[op]?.includes(user.realName) || false;
+  const votou = poll => opcoesDe(poll).some(op => escolhiEm(poll, op));
 
-  return (
-    <>
-      {pollsToShow.map(poll => {
+  // aoFechar: chamado quando carrega em "OK ✓".
+  function cartao(poll, aoFechar) {
         // A conta "teresa" (user) vê as opções reais + as suas de teste; a seleção
         // dela vem de votesTeste. Os jovens só veem as opções e votos reais.
-        const testeUser = user.username === "teresa";
-        const opcoesRender = testeUser
-          ? [...(poll.options || []), ...((poll.outrosTeste || []).filter(o => !(poll.options || []).includes(o)))]
-          : (poll.options || []);
-        const escolhi = (op) => testeUser
-          ? ((poll.votesTeste || {})[op] || []).includes(user.realName)
-          : ((poll.votes[op] || []).includes(user.realName));
-        const votasMinhas = opcoesRender.filter(op => escolhi(op));
-        const hasVoted = votasMinhas.length > 0;
+        const opcoesRender = opcoesDe(poll);
+        const escolhi = op => escolhiEm(poll, op);
+        const hasVoted = votou(poll);
         // Aberto (a escolher) enquanto ainda não votou, ou se carregou em "Alterar".
         const aEditar = !hasVoted || abertos.has(poll.id);
-        const abrir  = () => setAbertos(prev => new Set(prev).add(poll.id));
-        const fechar = () => setAbertos(prev => { const n = new Set(prev); n.delete(poll.id); return n; });
 
         return (
-          <div key={poll.id} style={{ ...CARD, border: `1.5px solid ${CYN}`, marginBottom:16 }}>
-            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:4 }}>
-              <div style={SL}>🗳️ {poll.title}</div>
-              {!aEditar && (
-                <button onClick={abrir} style={{ background:"none", border:"none", cursor:"pointer", fontSize:12, color:CYN, fontWeight:800, flexShrink:0 }}>
-                  ✏️ Alterar
-                </button>
-              )}
-            </div>
-
+          <div>
             {/* Imagem/flyer da votação — só na vista aberta, como as descrições */}
             {poll.imagem && aEditar && (
               <a href={poll.imagem} target="_blank" rel="noreferrer" style={{ display:"block", marginBottom:12 }}>
@@ -170,7 +161,7 @@ export default function HomeVotacoes({ user }) {
                 ? (poll.type === "data" ? "✅ Escolhe as datas/horas em que podes (podes marcar várias):"
                    : poll.multipla ? "✅ Escolhe as opções que quiseres e carrega em OK:"
                    : "Escolhe a tua opção e carrega em OK:")
-                : "Resumo — vês todas as opções e quem votou. Carrega em «Alterar» para mudar."}
+                : "As opções e quem votou em cada uma."}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -225,16 +216,22 @@ export default function HomeVotacoes({ user }) {
             )}
 
             {aEditar && (
-              <button onClick={fechar} disabled={!hasVoted} style={{
+              <button onClick={() => { fechar(poll.id); aoFechar?.(); }} disabled={!hasVoted} style={{
                 width:"100%", marginTop:14, padding:"12px", borderRadius:12, fontSize:14, fontWeight:900,
                 border:"none", cursor: hasVoted ? "pointer" : "not-allowed",
                 background: hasVoted ? CYN : "rgba(255,255,255,0.06)", color: hasVoted ? "#071529" : "#64748b" }}>
                 {hasVoted ? "OK ✓" : "Escolhe pelo menos uma opção"}
               </button>
             )}
+            {!aEditar && (
+              <button onClick={() => abrir(poll.id)} style={{
+                width:"100%", marginTop:12, padding:"11px", borderRadius:12, fontSize:13, fontWeight:800, cursor:"pointer",
+                background:"rgba(255,255,255,0.6)", border:"1px solid rgba(45,58,111,0.25)", color:"#2d3a6f" }}>✏️ Alterar o meu voto</button>
+            )}
           </div>
         );
-      })}
-    </>
-  );
+  }
+
+  // Por fazer = sem voto, ou ainda a escolher (pode marcar várias até ao OK).
+  return { lista: pollsToShow, porFazer: p => !votou(p) || abertos.has(p.id), cartao };
 }

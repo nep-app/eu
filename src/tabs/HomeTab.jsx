@@ -4,8 +4,9 @@ import { db } from "../firebase.js";
 import { MTHS, CHANNELS } from "../data.js";
 import HomeTodo from './home/HomeTodo.jsx';
 import HomeAgenda from './home/HomeAgenda.jsx';
-import HomeExtras from './home/HomeExtras.jsx';
-import HomeMissoes from './home/HomeMissoes.jsx';
+import HomeLista from './home/HomeLista.jsx';
+import HomeNovidades from './home/HomeNovidades.jsx';
+import HomeMensagem from './home/HomeMensagem.jsx';
 import HomeAvisos from './home/HomeAvisos.jsx';
 
 // Textos que correspondem a ações que já aparecem em Ações Pendentes
@@ -36,6 +37,12 @@ function parseDateStr(str) {
   return 0;
 }
 
+const Titulo = ({ children }) => (
+  <div style={{ fontSize:18, fontWeight:900, color:"#12162b", letterSpacing:-0.3, margin:"6px 2px 12px" }}>{children}</div>
+);
+
+// Três blocos: o que há para fazer, a agenda e as novidades. Os avisos em
+// destaque ficam por cima de tudo.
 export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForumCanal, setPiaAtividade, setRecursoAlvo, previewMode }) {
   const agendaRef = useRef(null);
   // Na conta demo escondemos as notificações do fórum (são mais privadas).
@@ -73,23 +80,27 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
       {/* 0. AVISOS DA TERESA — destaque máximo, mesmo no topo */}
       <HomeAvisos user={user} setTab={setTab} setForumCanal={setForumCanal} previewMode={previewMode} />
 
-      {/* 0. MISSÃO ESPECIAL — sempre no topo */}
-      <HomeMissoes user={user} data={data} />
-
-      {/* 1. VOTAÇÕES + AÇÕES PENDENTES + NOTIFICAÇÕES + A MINHA LISTA */}
+      <Titulo>Para fazer</Titulo>
       <HomeTodo
         user={user} data={data} setTab={setTab}
         setDesafiosSubTab={setDesafiosSubTab} features={data.features}
-        notifs={notifs} onDeleteNotif={dismissNotif} onLimparNotifs={limparNotifs} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade} setRecursoAlvo={setRecursoAlvo}
-        mencaoNotifs={mencaoNotifs} previewMode={previewMode}
+        onDeleteNotif={dismissNotif} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade}
+        mencaoNotifs={mencaoNotifs}
+      />
+
+      <div ref={agendaRef}><Titulo>Agenda</Titulo></div>
+      <HomeAgenda user={user} data={data}><HomeLista user={user} data={data} /></HomeAgenda>
+
+      <Titulo>Novidades</Titulo>
+      <HomeNovidades
+        user={user} data={data} setTab={setTab} setDesafiosSubTab={setDesafiosSubTab}
+        notifs={notifs} onDeleteNotif={dismissNotif} onLimparNotifs={limparNotifs}
+        setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade} setRecursoAlvo={setRecursoAlvo}
+        previewMode={previewMode}
         scrollToAgenda={() => agendaRef.current?.scrollIntoView({ behavior:"smooth" })}
       />
 
-      {/* 2. AGENDA */}
-      <div ref={agendaRef}><HomeAgenda user={user} data={data} /></div>
-
-      {/* 3. MISSÕES, RANKING E CONTACTOS */}
-      <HomeExtras user={user} data={data} setTab={setTab} />
+      <HomeMensagem user={user} data={data} />
 
     </div>
   );

@@ -33,7 +33,7 @@ function fmtDatePtShort(str) {
   return `${parseInt(d)} ${MESES[parseInt(m)-1]}`;
 }
 
-export default function HomeAgenda({ user, data = {} }) {
+export default function HomeAgenda({ user, data = {}, children = null }) {
   const light = useContext(ThemeCtx);
   const hoje = toDateStr(new Date());
   const [novoTitulo, setNovoTitulo] = useState("");
@@ -93,7 +93,7 @@ export default function HomeAgenda({ user, data = {} }) {
   return (
     <div style={CARD}>
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
-        <div style={SL}>📅 Agenda</div>
+        <div style={SL}>📅 Eventos</div>
         <button onClick={() => setShowForm(!showForm)} style={{
           background: showForm ? "rgba(50,199,255,0.12)" : "rgba(255,255,255,0.06)",
           border: showForm ? `1px solid ${CYN}40` : "1px solid rgba(255,255,255,0.1)",
@@ -199,6 +199,7 @@ export default function HomeAgenda({ user, data = {} }) {
           </div>
         ))
       )}
+      {children}
     </div>
   );
 }
