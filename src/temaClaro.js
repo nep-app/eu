@@ -49,11 +49,10 @@ export const ICONES_CLARO = {
   "🔍": CARTOES_CLARO.ceu,       // Raio-X do projeto
 };
 
-// Missão especial e votações: cores mais suaves do que as das Ações Pendentes.
-export const CARTOES_SUAVES = {
-  missao:  { bg:"#d3e9dd", borda:"#8fc2a9", texto:"#1c5540" },
-  votacao: { bg:"#e6d8f1", borda:"#b99fd3", texto:"#543078" },
-};
+// Missão especial e votações: cartão lavanda com a faixa do título nesta cor.
+// O título é quase branco porque o branco puro é trocado por escuro (TROCAS).
+const FAIXA = { bg:TT.tinta, borda:TT.tinta, texto:TT.tinta, titulo:"#fdfdfe" };
+export const CARTOES_SUAVES = { missao: FAIXA, votacao: FAIXA };
 
 // Caixas do painel de admin: as mesmas famílias de cor, um pouco mais claras
 // porque levam letra pequena e botões dentro. Rodam por ordem na página.

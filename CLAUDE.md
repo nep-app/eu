@@ -184,7 +184,7 @@ Cada jovem tem uma **cor própria** (`JEEP_LIST`) usada em avatares/nomes.
   cores claras escritas à mão nos componentes (uma cor nova pode ter de entrar lá).
   `.fica-escuro` marca as janelas que continuam escuras. Nas Ações Pendentes cada
   tipo tem a sua cor (`ICONES_CLARO`): não repetir cores entre tipos. Missões e votações
-  têm cores suaves próprias (`CARTOES_SUAVES`), para não parecerem Ações Pendentes.
+  são cartões lavanda com cor só na faixa do título (`CARTOES_SUAVES`), para não parecerem Ações Pendentes.
 - **Só o login fica no tema escuro** (a paleta acima).
 
 **Preferências de UX observadas:**

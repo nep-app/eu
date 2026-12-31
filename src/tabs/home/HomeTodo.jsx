@@ -166,18 +166,18 @@ function Prazo({ data }) {
   );
 }
 
-// Missões e votações: cartão com cor suave e título grande, para não parecerem
+// Missões e votações: cartão lavanda com a cor só na faixa do título, para não parecerem
 // Ações Pendentes (a Teresa não quer as cores das outras linhas aqui). Fechado mostra
 // uma linha por cada uma; o botão abre-a no sítio.
 function CartaoVerMais({ icone, nome, cor, itens, aberta, alternar, abrir = "Ver mais", riscar = false }) {
   if (itens.length === 0) return null;
   const feitas = itens.filter(x => x.feito).length;
   return (
-    <div style={{ ...CARD, marginBottom:12, padding:"16px 16px 8px", background:cor.bg, border:`1.5px solid ${cor.borda}` }}>
-      <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
+    <div style={{ ...CARD, marginBottom:12, padding:"0 16px 8px", overflow:"hidden", border:`1.5px solid ${cor.borda}` }}>
+      <div style={{ display:"flex", alignItems:"center", gap:10, background:cor.bg, margin:"0 -16px 12px", padding:"11px 16px" }}>
         <div style={{ fontSize:22, lineHeight:1 }}>{icone}</div>
-        <div style={{ flex:1, fontSize:17, fontWeight:900, color:cor.texto }}>{nome}</div>
-        <div style={{ fontSize:12, fontWeight:800, color:cor.texto }}>{feitas}/{itens.length}</div>
+        <div style={{ flex:1, fontSize:17, fontWeight:900, color:cor.titulo }}>{nome}</div>
+        <div style={{ fontSize:12, fontWeight:800, color:cor.titulo }}>{feitas}/{itens.length}</div>
       </div>
       <div style={{ height:4, background:"rgba(45,58,111,0.12)", borderRadius:4, marginBottom:14, overflow:"hidden" }}>
         <div style={{ height:"100%", width:`${(feitas / itens.length) * 100}%`, background:cor.texto, borderRadius:4, transition:"width 0.5s ease" }} />
