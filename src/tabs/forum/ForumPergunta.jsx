@@ -3,7 +3,7 @@ import { doc, updateDoc, addDoc, collection, arrayUnion, arrayRemove, deleteFiel
 import { ref as sRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage, notifyAdmin } from "../../firebase.js";
 import { CYN, INP, TXT_MUT, Linkify } from "../../theme.jsx";
-import { nowFull, FORMATOS_PERGUNTA } from "../../data.js";
+import { nowFull, FORMATOS_PERGUNTA, grupoForum } from "../../data.js";
 import { aviso } from "../../aviso.jsx";
 
 // Pergunta aberta dentro de um post do fórum: cada um responde (uma resposta
@@ -123,7 +123,7 @@ export default function ForumPergunta({ post, user, canal, forumCollection = "fo
           if (!post.target) {
             await notifyAdmin({
               tipo: "FORUM_COMENTARIO", jovem: user.username,
-              texto: `${user.realName} respondeu à tua pergunta no fórum (#${canal})`,
+              texto: `${user.realName} respondeu à tua pergunta no fórum (${grupoForum(canal)?.label || canal})`,
               ts: Date.now(), lida: false,
             });
           }

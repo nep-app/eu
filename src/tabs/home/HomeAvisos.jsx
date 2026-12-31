@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../firebase.js";
 import { YLW, CYN, Linkify } from "../../theme.jsx";
-import { CHANNELS } from "../../data.js";
+import { CHANNELS, GRUPOS_FORUM, grupoForum } from "../../data.js";
 import { temaClaro } from "../../temaClaro.js";
 
 // Posts da Teresa marcados como DESTAQUE em qualquer canal do fórum, mostrados
@@ -52,9 +52,10 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
 
   // Posts de teste (com target) aparecem só ao próprio; sem target = todos.
   const meu = user?.username;
-  const visiveis = CHANNELS.map(ch => (porCanal[ch.id] || [])
+  const visiveis = GRUPOS_FORUM.map(g => g.canais.flatMap(c => porCanal[c] || [])
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
     // Fora dos Anúncios os jovens também publicam: só contam os posts da Teresa.
-    .filter(a => ch.adminOnly || a.username === "admin")
+    .filter(a => g.adminOnly || a.username === "admin")
     .filter(a => !a.target || a.target === "all" || a.target === meu)
     .filter(a => !dispensados.includes(a.id))[0] // só o mais recente de cada canal
   ).filter(Boolean);
@@ -75,7 +76,7 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
   return (
     <div style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 10 }}>
       {visiveis.map((a, i) => {
-        const canal = CHANNELS.find(c => c.id === a.canal);
+        const canal = grupoForum(a.canal);
         const video = !a.media && (a.medias || []).find(m => m.tipo === "video");
         const comprido  = ehComprido(a);
         const encolhido = comprido && !abertos[a.id];

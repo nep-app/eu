@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useContext } from 'react';
 import { doc, setDoc, updateDoc, addDoc, collection, arrayUnion } from "firebase/firestore";
 import { db, notifyAdmin } from "../firebase.js";
 import { CARD, SL, INP, CYN, GRN, TXT_MUT, PNK } from "../theme.jsx";
-import { PIA_SECTIONS, PIA_CHIPS, inicioDeFrase, nowFull, nowLabel, getWeekKey } from "../data.js";
+import { PIA_SECTIONS, PIA_CHIPS, inicioDeFrase, nowFull, nowLabel, getWeekKey, raioXPreenchido } from "../data.js";
 import { ThemeCtx } from "../JovensApp.jsx";
 import { openPiaPrint } from "../piaPrint.js";
 import { aviso } from "../aviso.jsx";
@@ -260,7 +260,7 @@ function fieldFilled(f, secData) {
   return !!secData[f.key]?.trim();
 }
 
-export default function PiaTab({ user, data }) {
+export default function PiaTab({ user, data, initialSub = null }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
   const isDemo   = user?.username === "demo";
@@ -270,7 +270,7 @@ export default function PiaTab({ user, data }) {
     ? Object.fromEntries(PIA_SECTIONS.map(s => [s.id, true]))
     : (uData.piaUnlocked || {});
   const piaData     = uData.piaData     || {};
-  const [subTab, setSubTab] = useState("diag");
+  const [subTab, setSubTab] = useState(initialSub || "diag");
   const [sending, setSending] = useState(false);
   const [wizStep, setWizStep] = useState(0);
   const campoRef = useRef(null); // caixa de resposta do passo atual (para pôr o cursor)
@@ -360,6 +360,8 @@ export default function PiaTab({ user, data }) {
     try {
       await setDoc(doc(db, "userData", user.username), {
         piaSaved: true, piaSavedAt: ts,
+        // Fecha o pedido do Raio-X, se ele já tiver alguma coisa escrita.
+        ...(raioXPreenchido({ s3b: seccaoComRascunho("s3b") }) ? { swotSaved: true } : {}),
         piaSentFilled: filledFields,
         piaSentTotal: totalFields,
         piaSubmittedSections: todasSeccoes,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ListaJovens from "./ListaJovens.jsx";
 import { doc, setDoc, addDoc, collection } from "firebase/firestore";
 import { db } from "../../firebase.js";
 import { CARD, SL, CYN, GRN, INP } from "../../theme.jsx";
@@ -84,7 +85,7 @@ export default function AdminPia({ allShared }) {
       {/* All PIAs */}
       <div style={CARD}>
         <div style={SL}>📋 PIAs dos Jovens</div>
-        {JEEP_8.map(j => {
+        <ListaJovens lista={JEEP_8} render={j => {
           const uData = allShared[j.username] || {};
           const piaData = uData.piaData || {};
 
@@ -187,7 +188,7 @@ export default function AdminPia({ allShared }) {
               )}
             </div>
           );
-        })}
+        }} />
       </div>
     </div>
   );

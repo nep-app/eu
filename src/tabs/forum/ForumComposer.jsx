@@ -3,7 +3,7 @@ import { collection, addDoc, doc, updateDoc, increment, arrayUnion } from "fireb
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage, notifyAdmin } from "../../firebase.js";
 import { CARD, SL, CYN, INP, TXT_MUT } from "../../theme.jsx";
-import { nowFull, ALLOWED_ATIVOS, CHANNELS, JEEP_ATIVOS } from "../../data.js";
+import { nowFull, ALLOWED_ATIVOS, JEEP_ATIVOS } from "../../data.js";
 import { notificarMencoes } from "../../forumMencoes.js";
 import { aviso } from "../../aviso.jsx";
 
@@ -111,7 +111,7 @@ export default function ForumComposer({ user, canalAtivo, infoCanal, forumCollec
       });
       if (forumCollection === "forum") {
         const canalLabel = infoCanal?.label || canalAtivo;
-        const canalIcon = (CHANNELS.find(c => c.id === canalAtivo) || {}).icon || "🌐";
+        const canalIcon = infoCanal?.icon || "🌐";
         const preview = textoPost.trim().substring(0, 60);
         const notifText = `${canalIcon} ${user.realName} publicou em ${canalLabel}${preview ? `: "${preview}${textoPost.length > 60 ? "…" : ""}"` : ""}`;
         await Promise.all(

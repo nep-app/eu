@@ -68,9 +68,11 @@ src/
   logo.png
   tabs/
     HomeTab.jsx        # Início
-    DesafiosTab.jsx    # Desafios (sub-tabs)
-    ForumTab.jsx       # Fórum + Recursos
+    DesafiosTab.jsx    # Um ecrã de cada vez (abre pelas Ações Pendentes; não está na barra)
+    ForumTab.jsx       # Fórum (3 canais à vista, ver GRUPOS_FORUM)
+    RecursosTab.jsx    # Dois separadores num ficheiro: modo="pia" e modo="recursos"
     PiaTab.jsx         # Plano Individual de Ação
+    perfil/MinhasRespostas.jsx  # O jovem revê o que já respondeu
     PerfilTab.jsx      # Perfil, Roda da Vida, medalhas, ativar push
     home/
       HomeTodo.jsx     # Ações pendentes, notificações, tarefas
@@ -89,7 +91,9 @@ src/
       AdminJovens, AdminPrograma, AdminPia, AdminGeral, AdminMsgs,
       AdminMural, AdminAgenda, AdminMissoes, AdminPerguntas,
       AdminQuizzes, AdminRecursos, AdminRelatorio, AdminSatisfacao,
-      AdminTarefas, AdminUsers, AdminVotacoes
+      AdminTarefas, AdminUsers, AdminVotacoes,
+      AdminLancar (separador Lançar), AdminPedidos (pedidos e lembretes),
+      AdminDefinicoes, QuemFalta (Geral), ListaJovens (ex-jovens num grupo fechado)
 functions/
   index.js           # Cloud Functions: notificarAdmin, notificarJovem
 .github/workflows/
@@ -113,21 +117,29 @@ functions/
 ## Secções / páginas
 
 **App dos jovens** — navegação por 5 tabs (barra inferior):
-`🏠 Início` · `⚡ Desafios` · `🌐 Fórum` · `🚀 PIA` · `👤 Perfil`.
+`🏠 Início` · `🌐 Fórum` · `🚀 PIA` · `📚 Recursos` · `👤 Perfil`.
 
 - **Início** — Ações Pendentes, Notificações, A minha lista (tarefas),
   Agenda, Votações.
-- **Desafios** — Pergunta da Semana, Autoavaliação, Satisfação, Dilemas/Quiz.
-- **Fórum** — canais temáticos + Recursos; posts, reações, comentários, menções `@`.
+- **Desafios** — já não é separador: Pergunta da Semana, Autoavaliação (uma pergunta
+  por ecrã), Satisfação e Dilemas abrem a partir das Ações Pendentes.
+- **Fórum** — 3 canais à vista: Anúncios, Trabalho e Convívio (`GRUPOS_FORUM` em
+  `data.js`). Os posts continuam nos 5 canais do Firestore (`csi`+`monitor`,
+  `coffee`+`olx`); `usePostsForum` junta-os e cada post sabe o seu `canal`: ao
+  gravar numa publicação usar sempre `post.canal`, nunca o grupo.
   Os posts do admin em qualquer canal podem ser **destacados no Início**
   (`destaque: true`): no máximo 1 por canal, Anúncios sempre primeiro.
-- **PIA** — Plano Individual de Ação.
-- **Perfil** — Roda da Vida, medalhas/XP, cápsulas do tempo, guia da app,
+- **PIA** — o plano, a Roda da Vida e as cápsulas do tempo.
+- **Recursos** — guias, jogos (só a quem os tem ligados), sites e documentos.
+- **Perfil** — medalhas/XP, «As minhas respostas», guia da app,
   **ativação das notificações push** (mostra o estado: ativo/bloqueado/por ativar).
 
 **Painel de admin** — separadores:
-`👥 Jovens` · `🎯 Programa` · `📋 PIA` · `🌐 Fórum` · `😊 Satisfação` ·
-`💬 Msgs` · `👁️ Preview` (ver a app como um jovem a vê).
+`📊 Geral` (alertas e quem está em falta) · `🚀 Lançar` (o sítio único para mandar
+coisas) · `👥 Jovens` · `📋 PIA +` · `🌐 Fórum` · `😊 Satisfação` · `💬 Msgs` ·
+`👁️ Preview` (ver a app como um jovem a vê) · `⚙️ Definições` (manutenção,
+funcionalidades, cápsulas, demo). O que falta a cada jovem calcula-se em
+`emFalta()` (`data.js`); tem de bater certo com as Ações Pendentes do Início.
 
 ---
 

@@ -39,11 +39,12 @@ import RecursosTab from "./tabs/RecursosTab.jsx";
 import PerfilTab   from "./tabs/PerfilTab.jsx";
 import { TT, VARS_CLARO, CSS_CLARO, usarFundoClaro } from "./temaClaro.js";
 
+// Os Desafios não estão na barra: abrem-se pelas Ações Pendentes do Início.
 const NAV = [
   ["home",     "🏠", "Início"],
-  ["desafios", "⚡", "Desafios"],
   ["forum",    "🌐", "Fórum"],
-  ["pia",      "🚀", "PIA +"],
+  ["pia",      "🚀", "PIA"],
+  ["recursos", "📚", "Recursos"],
   ["perfil",   "👤", "Perfil"],
 ];
 
@@ -54,7 +55,8 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
   const [tab, setTab] = useState("home");
   const [desafiosSubTab, setDesafiosSubTab] = useState("pergunta");
   const [forumCanal, setForumCanal] = useState(null);
-  const [piaAtividade, setPiaAtividade] = useState(null); // abre o PIA + já numa atividade ("capsula")
+  const [piaAtividade, setPiaAtividade] = useState(null); // abre o PIA já numa secção ("roda", "capsula", "raiox")
+  const [recursoAlvo, setRecursoAlvo] = useState(null);   // título do recurso a mostrar (vem de uma notificação)
   const [streakPopup, setStreakPopup] = useState(null); // { streak, xp, medal }
   const streakFeitoRef = useRef(null);
   const [allData, setAllData] = useState({
@@ -165,7 +167,7 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
         <div style={{ display:"flex", alignItems:"flex-end", justifyContent:"space-between", position:"relative" }}>
           <div>
             <div style={{ fontSize:11, color:TT.label, fontWeight:500, letterSpacing:0.3 }}>Olá,</div>
-            <div style={{ fontSize:26, fontWeight:900, color:TT.texto, lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName}</div>
+            <div style={{ fontSize:26, fontWeight:900, color:TT.texto, lineHeight:1.1, letterSpacing:-0.5 }}>{user.realName || user.name}</div>
             <div style={{ display:"flex", gap:6, marginTop:8, flexWrap:"wrap", alignItems:"center" }}>
               {dayStreak > 0 && (
                 <div style={{ fontSize:10, background:TT.pill, border:"1px solid transparent",
@@ -241,10 +243,11 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
       {/* ── CONTEÚDO ───────────────────────────────────────────────────── */}
       <div style={{ flex:1, overflowY:"auto", paddingBottom:90, ...(previewMode ? { pointerEvents:"none", userSelect:"none" } : {}) }}>
         <ErrorBoundary resetKey={tab}>
-          {tab === "home"     && <HomeTab     user={user} data={{...allData, features: effectiveFeatures, ...(user.isDemo ? { events: demoEvents(), missions: demoMissions() } : {})}} setTab={setTab} setDesafiosSubTab={setDesafiosSubTab} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade} previewMode={previewMode} />}
-          {tab === "desafios" && <DesafiosTab user={user} data={allData} subTab={desafiosSubTab} setSubTab={setDesafiosSubTab} features={effectiveFeatures} />}
+          {tab === "home"     && <HomeTab     user={user} data={{...allData, features: effectiveFeatures, ...(user.isDemo ? { events: demoEvents(), missions: demoMissions() } : {})}} setTab={setTab} setDesafiosSubTab={setDesafiosSubTab} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade} setRecursoAlvo={setRecursoAlvo} previewMode={previewMode} />}
+          {tab === "desafios" && <DesafiosTab user={user} data={allData} subTab={desafiosSubTab} onVoltar={() => setTab("home")} features={effectiveFeatures} />}
           {tab === "forum"    && <ForumTab    user={user} data={allData} forumCollection={user.isDemo ? "forum_demo" : "forum"} initialCanal={forumCanal} />}
-          {tab === "pia"      && <RecursosTab user={user} data={allData} features={effectiveFeatures} initialAtividade={piaAtividade} />}
+          {tab === "pia"      && <RecursosTab key="pia" modo="pia" user={user} data={allData} features={effectiveFeatures} initialAtividade={piaAtividade} />}
+          {tab === "recursos" && <RecursosTab key="recursos" modo="recursos" user={user} data={allData} features={effectiveFeatures} recursoAlvo={recursoAlvo} />}
           {tab === "perfil"   && <PerfilTab   user={user} data={allData} features={effectiveFeatures} />}
         </ErrorBoundary>
       </div>
@@ -256,11 +259,11 @@ export default function JovensApp({ user, onLogout, previewMode = false, onExitP
         borderTop: "1px solid rgba(45,58,111,0.16)",
         display:"flex", padding:"12px 0 28px" }}>
         {NAV.map(([id, icon, label]) => {
-          const active = tab === id;
+          const active = tab === id || (id === "home" && tab === "desafios");
           const hasNotif = id === "home" && notifCount > 0;
           const acc = TT.tinta;
           return (
-            <button key={id} onClick={() => { setPiaAtividade(null); setTab(id); }} style={{
+            <button key={id} onClick={() => { setPiaAtividade(null); setRecursoAlvo(null); setTab(id); }} style={{
               flex:1, background:"none", border:"none", cursor:"pointer",
               display:"flex", flexDirection:"column", alignItems:"center", gap:3,
               color: active ? acc : TXT_MUT,

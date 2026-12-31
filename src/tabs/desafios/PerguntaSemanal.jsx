@@ -99,6 +99,8 @@ export default function PerguntaSemanal({ user, data }) {
             week: uData.answerDate ? uData.answerDate.split(" ")[0] : "anterior",
             answer: uData.answerText || "", type: uData.answerType || "texto",
             media: uData.answerMedia || null,
+            // O texto da pergunta, para o jovem perceber a resposta quando a revê.
+            ...(uData.answerPergunta ? { pergunta: uData.answerPergunta } : {}),
             ts: Date.now() - 1
           })
         });
@@ -109,6 +111,7 @@ export default function PerguntaSemanal({ user, data }) {
         // o modo (para a foto/áudio/avaliação continuarem a aparecer bem).
         answerType: (valorBotao && !respostaModo && !mediaFile) ? "botao" : activeTab,
         answerText: respostaFinal,
+        answerPergunta: perguntaDB?.text || null,
         answerOpcao: valorBotao || null,
         answerMedia: downloadURL,
         answerDate: ts,

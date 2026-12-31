@@ -1,25 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { doc, getDoc, setDoc, addDoc, collection, onSnapshot, query, orderBy, updateDoc, arrayUnion, deleteDoc } from "firebase/firestore";
+import ListaJovens from "./ListaJovens.jsx";
+import { doc, getDoc, setDoc, addDoc, collection, onSnapshot, query, orderBy, updateDoc, arrayUnion } from "firebase/firestore";
 import { db } from "../../firebase.js";
-import { CARD, SL, CYN, PNK, INP, PRP } from "../../theme.jsx";
+import { CARD, SL, CYN, PNK, INP } from "../../theme.jsx";
 import { ALLOWED_ATIVOS, JEEP_LIST, DIMS, MTHS, nowLabel, nowFull, getWeekKey, buildAutoavEntry } from "../../data.js";
-import AdminQuizzes from './AdminQuizzes.jsx';
 import Agendador from './Agendador.jsx';
-import AdminVotacoes from './AdminVotacoes.jsx';
-import AdminMissoes from './AdminMissoes.jsx';
-import AdminAgenda from './AdminAgenda.jsx';
-import AdminTarefas from './AdminTarefas.jsx';
 import { aviso } from "../../aviso.jsx";
-
-const SUBTABS = [
-  ["pergunta",   "💬 Pergunta"],
-  ["autoav",     "📊 Autoavaliação"],
-  ["dilemas",    "🧠 Dilemas"],
-  ["votacoes",   "🗳️ Votações"],
-  ["missoes",  "🎯 Missões"],
-  ["agenda",   "📅 Agenda"],
-  ["tarefas",  "✅ Tarefas"],
-];
 
 const JEEP_8 = JEEP_LIST.filter(j => !["teresa","ricardo","demo"].includes(j.username));
 // Lista para as RESPOSTAS (inclui a teresa, que também responde como teste).
@@ -60,7 +46,9 @@ function RespostaMedia({ media, type }) {
   </span>;
 }
 
-function PerguntaManager({ allShared, activeQ }) {
+// Peças do separador 🚀 Lançar (AdminLancar.jsx): a Pergunta da Semana e o
+// arquivo das autoavaliações.
+export function PerguntaManager({ allShared, activeQ }) {
   const [activeQEdit, setActiveQEdit] = useState("");
   // Botões de opção da pergunta — número livre (até 8). Abre com 3 vazios.
   const MAX_OPCOES_BTN = 8;
@@ -73,12 +61,6 @@ function PerguntaManager({ allShared, activeQ }) {
   const [fbOpen, setFbOpen] = useState({});
   const [fbPush, setFbPush] = useState({});
   const [pushNovaPergunta, setPushNovaPergunta] = useState(false);
-  const [agendados, setAgendados] = useState([]); // TODOS os agendamentos pendentes (qualquer tipo)
-
-  async function cancelarAgendado(id) {
-    if (!window.confirm("Cancelar este agendamento? Não será publicado.")) return;
-    await deleteDoc(doc(db, "agendados", id));
-  }
 
   async function reporResposta(j) {
     if (!window.confirm(`Repor a resposta de ${j.name} à pergunta da semana?\n\nA resposta atual é apagada e ${j.name} pode responder de novo.`)) return;
@@ -144,19 +126,6 @@ function PerguntaManager({ allShared, activeQ }) {
     );
     return unsub;
   }, []);
-
-  useEffect(() => {
-    return onSnapshot(collection(db, "agendados"), snap => {
-      setAgendados(snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .filter(a => !a.done)
-        .sort((a, b) => (a.publishAt || 0) - (b.publishAt || 0)));
-    });
-  }, []);
-
-  const TIPO_LABEL = {
-    pergunta:"💬 Pergunta", pedido:"📋 Pedido", mensagem:"✉️ Mensagem",
-    forum:"🌐 Fórum", dilema:"🧠 Dilema", votacao:"🗳️ Votação", missao:"🎯 Missão",
-  };
 
   const toggleMode = (id) => setSelectedModes(prev =>
     prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]
@@ -228,37 +197,6 @@ function PerguntaManager({ allShared, activeQ }) {
 
   return (
     <div>
-      {/* Painel de auditoria: TODOS os agendamentos que ainda vão disparar */}
-      <div style={{ ...CARD, border: agendados.length ? "1px solid rgba(123,92,255,0.35)" : CARD.border }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom: agendados.length ? 12 : 0 }}>
-          <div style={SL}>⏰ Agendamentos por Disparar</div>
-          <div style={{ fontSize:10, color: agendados.length ? PRP : "#475569", fontWeight:800 }}>
-            {agendados.length} pendente{agendados.length !== 1 ? "s" : ""}
-          </div>
-        </div>
-        {agendados.length === 0 ? (
-          <div style={{ fontSize:12, color:"#475569" }}>Nada agendado. Tudo o que aparece na app foi publicado à mão.</div>
-        ) : (
-          agendados.map(a => {
-            const d = new Date(a.publishAt || 0);
-            const quando = d.toLocaleDateString("pt-PT", { day:"2-digit", month:"2-digit", year:"2-digit" }) + " às " + (a.slot || d.toLocaleTimeString("pt-PT", { hour:"2-digit", minute:"2-digit" }));
-            return (
-              <div key={a.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 12px", marginBottom:6,
-                background:"rgba(123,92,255,0.08)", border:"1px solid rgba(123,92,255,0.2)", borderRadius:10 }}>
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ fontSize:12, color:"#e2e8f0", fontWeight:800 }}>{TIPO_LABEL[a.tipo] || a.tipo}</div>
-                  <div style={{ fontSize:11, color:PRP, fontWeight:700 }}>{quando}{a.payload?.push ? " · 🔔 push" : ""}</div>
-                </div>
-                <button onClick={() => cancelarAgendado(a.id)}
-                  style={{ background:"none", border:"1px solid #f43f5e", color:"#f43f5e", borderRadius:8, padding:"4px 10px", fontSize:11, fontWeight:800, cursor:"pointer", flexShrink:0 }}>
-                  Cancelar
-                </button>
-              </div>
-            );
-          })
-        )}
-      </div>
-
       <div style={CARD}>
         <div style={SL}>Pergunta Atual</div>
         <div style={{ fontSize:14, color:"#e2e8f0", padding:"12px", background:"rgba(0,0,0,0.2)", borderRadius:12, borderLeft:`4px solid ${CYN}` }}>
@@ -276,7 +214,7 @@ function PerguntaManager({ allShared, activeQ }) {
             </button>
           )}
         </div>
-        {JEEP_RESP.map(j => {
+        <ListaJovens lista={JEEP_RESP} render={j => {
           const d = allShared[j.username] || {};
           return (
             <div key={j.username} style={{ padding:"10px 0", borderBottom:"1px solid rgba(255,255,255,0.05)" }}>
@@ -333,7 +271,7 @@ function PerguntaManager({ allShared, activeQ }) {
               )}
             </div>
           );
-        })}
+        }} />
       </div>
 
       <div style={CARD}>
@@ -408,7 +346,7 @@ function PerguntaManager({ allShared, activeQ }) {
         <div style={CARD}>
           <div style={SL}>📜 Respostas a Perguntas Anteriores</div>
           <div style={{ fontSize:11, color:"#475569", marginBottom:10 }}>Respostas que os jovens já enviaram a perguntas anteriores (o texto da pergunta não foi guardado nas versões anteriores do sistema).</div>
-          {JEEP_8.map(j => {
+          <ListaJovens lista={JEEP_8} render={j => {
             const hist = (allShared[j.username]?.perguntasHistorico || []).slice().reverse();
             if (hist.length === 0) return null;
             return (
@@ -426,7 +364,7 @@ function PerguntaManager({ allShared, activeQ }) {
                 ))}
               </div>
             );
-          })}
+          }} />
         </div>
       )}
 
@@ -460,7 +398,7 @@ function PerguntaManager({ allShared, activeQ }) {
                     background:"rgba(74,222,128,0.12)", border:"1px solid rgba(74,222,128,0.4)",
                     color:"#4ade80", borderRadius:10, fontWeight:900, fontSize:12, cursor:"pointer",
                   }}>↩️ Repor esta pergunta e respostas como atuais</button>
-                  {JEEP_8.map(j => {
+                  <ListaJovens lista={JEEP_8} render={j => {
                     const r = (a.respostas || {})[j.username] || {};
                     return (
                       <div key={j.username} style={{ padding:"7px 0", borderBottom:"1px solid rgba(255,255,255,0.05)", display:"flex", gap:8, alignItems:"flex-start" }}>
@@ -473,7 +411,7 @@ function PerguntaManager({ allShared, activeQ }) {
                           : <span style={{ fontSize:12, color:"#475569" }}>Sem resposta</span>}
                       </div>
                     );
-                  })}
+                  }} />
                 </div>
               )}
             </div>
@@ -506,7 +444,7 @@ function ScoresGrid({ scores, notas }) {
   );
 }
 
-function AutoavAdmin({ allShared }) {
+export function AutoavAdmin({ allShared }) {
   const [histOpen,  setHistOpen]  = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [fbTxts,    setFbTxts]    = useState({});
@@ -607,7 +545,7 @@ function AutoavAdmin({ allShared }) {
           ))}
         </div>
       )}
-      {JEEP_8.map(j => {
+      <ListaJovens lista={JEEP_8} render={j => {
         const uData = allShared[j.username] || {};
         const scores = uData.dScores || {};
         const notas  = uData.dNotas  || {};
@@ -658,7 +596,7 @@ function AutoavAdmin({ allShared }) {
             )}
           </div>
         );
-      })}
+      }} />
 
       {/* Rondas anteriores */}
       {rondasAntigas.length > 0 && (
@@ -681,7 +619,7 @@ function AutoavAdmin({ allShared }) {
                 </button>
                 {histOpen === ronda.chave && (
                   <div style={{ background:"rgba(0,0,0,0.15)", padding:"10px 14px" }}>
-                    {JEEP_8.map(j => {
+                    <ListaJovens lista={JEEP_8} render={j => {
                       const entradas = ronda.users[j.username] || [];
                       return (
                         <div key={j.username} style={{ marginBottom:12 }}>
@@ -702,7 +640,7 @@ function AutoavAdmin({ allShared }) {
                           ))}
                         </div>
                       );
-                    })}
+                    }} />
                   </div>
                 )}
               </div>
@@ -710,31 +648,6 @@ function AutoavAdmin({ allShared }) {
           })}
         </div>
       )}
-    </div>
-  );
-}
-
-export default function AdminPrograma({ allShared, events, missions, activeQ }) {
-  const [sub, setSub] = useState("pergunta");
-  return (
-    <div>
-      <div style={{ display:"flex", flexWrap:"wrap", gap:4, rowGap:4, marginBottom:20, background:"rgba(0,0,0,0.3)", borderRadius:14, padding:4 }}>
-        {SUBTABS.map(([id, label]) => (
-          <button key={id} onClick={() => setSub(id)} style={{
-            flexShrink:0, padding:"9px 14px", borderRadius:10, border:"none", cursor:"pointer", whiteSpace:"nowrap",
-            background: sub === id ? CYN : "transparent",
-            color: sub === id ? "#0f172a" : "#94a3b8",
-            fontWeight:900, fontSize:12,
-          }}>{label}</button>
-        ))}
-      </div>
-      {sub === "pergunta" && <PerguntaManager allShared={allShared} activeQ={activeQ} />}
-      {sub === "autoav"   && <AutoavAdmin allShared={allShared} />}
-      {sub === "dilemas"  && <AdminQuizzes allShared={allShared} />}
-      {sub === "votacoes" && <AdminVotacoes />}
-      {sub === "missoes"  && <AdminMissoes missions={missions} allShared={allShared} />}
-      {sub === "agenda"   && <AdminAgenda events={events} />}
-      {sub === "tarefas"  && <AdminTarefas />}
     </div>
   );
 }

@@ -32,6 +32,8 @@ export const CARTOES_CLARO = {
   rosa:     cartao("#d9a5b8", "#7d2a4a"),
   salva:    cartao("#b5c497", "#4a5b25"),
   cinza:    cartao("#bcc0cd", "#454a5e"),
+  coral:    cartao("#e0a28c", "#7a2f1c"),
+  ceu:      cartao("#96c8e6", "#14506f"),
 };
 // Ações Pendentes: cada tipo tem a sua cor, para não se confundirem.
 export const ICONES_CLARO = {
@@ -43,11 +45,13 @@ export const ICONES_CLARO = {
   "🧠": CARTOES_CLARO.salva,     // dilema
   "🔒": CARTOES_CLARO.lilas, "🔐": CARTOES_CLARO.lilas, // cápsulas
   "🔔": CARTOES_CLARO.cinza,     // menções
+  "🌸": CARTOES_CLARO.coral,     // Roda da Vida
+  "🔍": CARTOES_CLARO.ceu,       // Raio-X do projeto
 };
 
 // Caixas do painel de admin: as mesmas famílias de cor, um pouco mais claras
 // porque levam letra pequena e botões dentro. Rodam por ordem na página.
-const CAIXAS_ADMIN = [
+export const CAIXAS_ADMIN = [
   ["#b9c2e0", CARTOES_CLARO.azul], ["#acd4d0", CARTOES_CLARO.verde], ["#e2caab", CARTOES_CLARO.caramelo],
   ["#cdbedc", CARTOES_CLARO.lilas], ["#eedd9f", CARTOES_CLARO.amarelo], ["#e8c1cf", CARTOES_CLARO.rosa],
 ];
@@ -116,6 +120,9 @@ export const CSS_CLARO = [
   `.tema-claro svg [stroke="rgba(50,199,255,0.08)"] { stroke: rgba(45,58,111,0.25); }`,
   ...CAIXAS_ADMIN.map(([bg, { dot }], i) =>
     `.admin-cores [style*="background: var(--card-bg"]:nth-child(${CAIXAS_ADMIN.length}n+${i + 1}) { background:${bg} !important; border-left:5px solid ${dot} !important; }`),
+  // Secções do Dossier: a cor é escolhida por quem as desenha, não pela ordem.
+  ...CAIXAS_ADMIN.map(([bg, { dot }], i) =>
+    `.admin-cores .caixa-cor-${i}.caixa-cor-${i} [style*="background: var(--card-bg"] { background:${bg} !important; border-left:5px solid ${dot} !important; }`),
   `.tema-claro input::placeholder, .tema-claro textarea::placeholder { color: rgba(11,14,28,0.55) !important; }`,
 ].join("\n");
 

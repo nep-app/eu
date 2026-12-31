@@ -85,7 +85,7 @@ function seed() {
 function seedNotifs() {
   return [
     { from: "teresa", tipo: "recurso", text: "📚 A Teresa partilhou um novo recurso: Khan Academy" },
-    { from: "teresa", tipo: "auto", text: "💬 Nova Pergunta da Semana! Vai aos Desafios responder." },
+    { from: "teresa", tipo: "auto", text: "💬 Nova Pergunta da Semana! Está nas Ações Pendentes." },
     { from: "teresa", text: "🎯 A Teresa atribuiu-te a medalha «Proatividade»! 🎉" },
   ];
 }

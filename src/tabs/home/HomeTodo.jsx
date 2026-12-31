@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext } from 'react';
 import { doc, setDoc, addDoc, collection, deleteDoc, updateDoc, getDocs, onSnapshot } from "firebase/firestore";
 import { db, notifyAdmin, sendAdminMessage } from "../../firebase.js";
 import { CARD, SL, CYN, PNK, INP, PS, TXT_MUT, Linkify } from "../../theme.jsx";
-import { nowLabel, nowFull, fmtDate, isOverdue, TASK_TYPES, CHANNELS } from "../../data.js";
+import { nowLabel, nowFull, fmtDate, isOverdue, TASK_TYPES, CHANNELS, grupoForum, rodaFeita, raioXFeito } from "../../data.js";
 import { ThemeCtx } from "../../JovensApp.jsx";
 import HomeVotacoes from "./HomeVotacoes.jsx";
 import { aviso } from "../../aviso.jsx";
@@ -15,7 +15,7 @@ function fmtDatePt(str) {
   return `${parseInt(d)} ${MESES[parseInt(m)-1]} ${y}`;
 }
 
-export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, onLimparNotifs, setForumCanal, setPiaAtividade, mencaoNotifs = [], previewMode, scrollToAgenda }) {
+export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, notifs = [], onDeleteNotif, onLimparNotifs, setForumCanal, setPiaAtividade, setRecursoAlvo, mencaoNotifs = [], previewMode, scrollToAgenda }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
   const [novaTarefaTexto, setNovaTarefaTexto]       = useState("");
@@ -112,12 +112,21 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   if (features.satisfacao      && !uData.sSaved)    acoesPendentes.push({ status:"new",     icon:"😊", title:"Satisfação",            sub:"Diz-nos como corre o programa",   prazo:uData.sSavedPrazo,    ts:uData.sSavedAskedAt||0, go:() => { setDesafiosSubTab("satisf");   setTab("desafios"); } });
   const piaUnlocked = uData.piaUnlocked || {};
   const temPiaAberto = Object.values(piaUnlocked).some(v => v === true);
-  if (temPiaAberto && !uData.piaSaved) acoesPendentes.push({ status:"pending", icon:"🚀", title:"Plano Individual (PIA)", sub:"Desenha o teu projeto", prazo:uData.piaSavedPrazo, ts:uData.piaSavedAskedAt||0, go:() => setTab("pia") });
+  const abrirPia = seccao => { setPiaAtividade && setPiaAtividade(seccao); setTab("pia"); };
+  // Pedidos da Teresa: só contam quando o campo foi posto a `false` por um pedido.
+  if (features.rodaVida && uData.rodaSaved === false && !rodaFeita(uData))
+    acoesPendentes.push({ status:"pending", icon:"🌸", title:"Roda da Vida", sub:"Como estão as várias áreas da tua vida?", prazo:uData.rodaSavedPrazo, ts:uData.rodaSavedAskedAt||0, go:() => abrirPia("roda") });
+  const raioXPedido = uData.swotSaved === false && !raioXFeito(uData);
+  if (raioXPedido)
+    acoesPendentes.push({ status:"pending", icon:"🔍", title:"Raio-X do Projeto", sub:"Forças, fraquezas, oportunidades e riscos", prazo:uData.swotSavedPrazo, ts:uData.swotSavedAskedAt||0, go:() => abrirPia("raiox") });
+  // Se do PIA só está aberto o Raio-X, a linha do Raio-X já chega.
+  const soRaioX = raioXPedido && Object.keys(piaUnlocked).every(k => k === "s3b" || !piaUnlocked[k]);
+  if (temPiaAberto && !uData.piaSaved && !soRaioX) acoesPendentes.push({ status:"pending", icon:"🚀", title:"Plano Individual (PIA)", sub:"Desenha o teu projeto", prazo:uData.piaSavedPrazo, ts:uData.piaSavedAskedAt||0, go:() => abrirPia(null) });
   if (temQuizPendente) acoesPendentes.push({ status:"pending", icon:"🧠", title:"Dilema Pendente", sub:"Tens um novo quiz para resolver", ts:quizPendenteTs, go:() => { setDesafiosSubTab("quiz"); setTab("desafios"); } });
   // Uma linha por pergunta do fórum ainda por responder. Carregar leva ao
   // canal certo do Fórum, onde a pergunta está.
   perguntasForum.forEach(p => {
-    const ch = CHANNELS.find(c => c.id === p.canal);
+    const ch = grupoForum(p.canal);
     acoesPendentes.push({
       status: "urgent", icon: "❓",
       title: "Pergunta no fórum",
@@ -129,8 +138,7 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   });
   const cap  = uData.cap  || {};
   const cap2 = uData.cap2 || {};
-  // As cápsulas estão em PIA + → Atividades (já não no Perfil).
-  const irParaCapsulas = () => { setPiaAtividade && setPiaAtividade("capsula"); setTab("pia"); };
+  const irParaCapsulas = () => abrirPia("capsula"); // PIA → Cápsulas
   if (cap.unlocked  && !cap.locked)  acoesPendentes.push({ status:"new", icon:"🔒", title:"Cápsula de Dezembro",  sub:"Escreve a tua mensagem para o futuro", ts:0, go:irParaCapsulas });
   if (cap2.unlocked && !cap2.locked) acoesPendentes.push({ status:"new", icon:"🔐", title:"Cápsula Final",         sub:"A Teresa desbloqueou a tua cápsula final", ts:0, go:irParaCapsulas });
   mencaoNotifs.forEach(n => acoesPendentes.push({
@@ -301,8 +309,9 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
             const isAutoNotif = n.tipo === "auto" || (!n.tipo && (n.text?.includes("Autoavaliação") || n.text?.includes("Satisfação") || n.text?.includes("Pergunta da Semana") || n.text?.includes("Dilema")));
             function handleClick() {
               if (isRecursoNotif) {
-                if (setForumCanal) setForumCanal("__recursos");
-                setTab("forum");
+                // "📚 Novo recurso disponível: Título" → abre os Recursos já na secção certa
+                setRecursoAlvo && setRecursoAlvo((n.text?.split("disponível: ")[1] || "").trim() || null);
+                setTab("recursos");
               } else if (isForumNotif) {
                 let canal = n.canal;
                 if (!canal) {
@@ -320,10 +329,12 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
               } else if (isMedalNotif) {
                 setTab("perfil");
               } else if (isRodaNotif) {
-                setDesafiosSubTab?.("roda"); setTab("desafios");
+                abrirPia("roda");
               } else if (isPiaNotif) {
-                setTab("pia");
+                abrirPia(null);
               } else if (isAutoNotif) {
+                const t = n.text || "";
+                setDesafiosSubTab?.(t.includes("Satisfação") ? "satisf" : t.includes("Dilema") ? "quiz" : /pergunta da semana/i.test(t) ? "pergunta" : "auto");
                 setTab("desafios");
               }
               onDeleteNotif && onDeleteNotif(n.id);
@@ -380,7 +391,7 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
                     {isMedalNotif && <span style={{ fontSize:10, fontWeight:800, color:"#f59e0b" }}>→ ver no perfil</span>}
                     {isRodaNotif && <span style={{ fontSize:10, fontWeight:800, color:"#a78bfa" }}>→ ver Roda da Vida</span>}
                     {isPiaNotif && <span style={{ fontSize:10, fontWeight:800, color:"#f59e0b" }}>→ ver PIA</span>}
-                    {isAutoNotif && <span style={{ fontSize:10, fontWeight:800, color:"#34d399" }}>→ ver Desafios</span>}
+                    {isAutoNotif && <span style={{ fontSize:10, fontWeight:800, color:"#34d399" }}>→ abrir</span>}
                   </div>
 
                   {/* Responder a uma mensagem da Teresa sem sair daqui */}

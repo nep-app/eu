@@ -1,13 +1,11 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { doc, getDoc, setDoc, updateDoc, addDoc, collection, increment, arrayUnion } from "firebase/firestore";
 import { db, notifyAdmin } from "../../firebase.js";
 import { CARD, CYN, INP, Btn } from "../../theme.jsx";
 import { scoreLabel, getDimDesc, DIMS, nowLabel, getWeekKey } from "../../data.js";
-import { ThemeCtx } from "../../JovensApp.jsx";
 import { aviso } from "../../aviso.jsx";
 
 export default function AutoAvaliacao({ user, data }) {
-  const light = useContext(ThemeCtx);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [localSaved, setLocalSaved] = useState(false);
   const uData = data.userData || {};
@@ -71,104 +69,137 @@ export default function AutoAvaliacao({ user, data }) {
     }
   }
 
+  // Um passo por ecrã: 0 = aviso inicial, 1 a 6 = dimensões, 7 = resumo e envio.
+  // Se já tinha começado, volta à primeira que falta.
+  const nota = id => { const v = uData.dScores?.[id]; return v > 0 ? v : 0; };
+  const FIM = DIMS.length + 1;
+  const [passo, setPasso] = useState(() => {
+    if (!DIMS.some(d => nota(d.id))) return 0;
+    const falta = DIMS.findIndex(d => !nota(d.id));
+    return falta === -1 ? FIM : falta + 1;
+  });
+  const irPara = p => { setPasso(p); window.scrollTo?.(0, 0); };
+  const dim = DIMS[passo - 1];
+
+  async function darNota(id, v) {
+    await setDoc(doc(db, "userData", user.username), { dScores: { ...(uData.dScores || {}), [id]: v } }, { merge: true });
+  }
+  async function escreverNota(id, txt) {
+    await setDoc(doc(db, "userData", user.username), { dNotas: { ...(uData.dNotas || {}), [id]: txt } }, { merge: true });
+  }
+
+  if (alreadyDone) return (
+    <div style={{ ...CARD, textAlign: "center", padding: "40px 20px" }}>
+      <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
+      <div style={{ fontWeight: 900, color: CYN, fontSize: 18 }}>AVALIAÇÃO ENTREGUE!</div>
+      <p style={{ color: "#94a3b8", fontSize: 14 }}>A Teresa já recebeu a tua reflexão. Podes relê-la em Perfil › Respostas.</p>
+      {user.username === "teresa" && (
+        <button onClick={limparTeste} style={{ marginTop: "25px", background: "rgba(244, 63, 94, 0.15)", border: "1.5px dashed #f43f5e", color: "#f43f5e", padding: "10px 20px", borderRadius: "14px", fontWeight: "900", cursor: "pointer", fontSize: "12px" }}>
+          🔧 MODO DEV: LIMPAR E REFAZER
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div style={{ paddingBottom: "40px" }}>
-      {alreadyDone ? (
-        <div style={{ ...CARD, textAlign: "center", padding: "40px 20px" }}>
-          <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
-          <div style={{ fontWeight: 900, color: CYN, fontSize: 18 }}>AVALIAÇÃO ENTREGUE!</div>
-          <p style={{ color: "#94a3b8", fontSize: 14 }}>A Teresa já recebeu a tua reflexão.</p>
-          
-          {user.username === "teresa" && (
-            <button onClick={limparTeste} style={{ marginTop: "25px", background: "rgba(244, 63, 94, 0.15)", border: "1.5px dashed #f43f5e", color: "#f43f5e", padding: "10px 20px", borderRadius: "14px", fontWeight: "900", cursor: "pointer", fontSize: "12px" }}>
-              🔧 MODO DEV: LIMPAR E REFAZER
-            </button>
-          )}
+      {/* Barra de progresso */}
+      {passo > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: "#94a3b8", marginBottom: 6 }}>
+            {dim ? `Pergunta ${passo} de ${DIMS.length}` : "Resumo"}
+          </div>
+          <div style={{ display: "flex", gap: 5 }}>
+            {DIMS.map((d, i) => (
+              <button key={d.id} onClick={() => irPara(i + 1)} aria-label={`Pergunta ${i + 1}`} style={{
+                flex: 1, height: 10, borderRadius: 6, padding: 0, cursor: "pointer",
+                border: i + 1 === passo ? "2px solid #2d3a6f" : "1px solid rgba(45,58,111,0.25)",
+                background: nota(d.id) ? "#4f6fb5" : "rgba(255,255,255,0.6)",
+              }} />
+            ))}
+          </div>
         </div>
-      ) : (
-        <>
-          {/* CABEÇALHO DE SEGURANÇA */}
-          <div style={{ background: light ? "rgba(0,0,0,0.08)" : "rgba(0,0,0,0.25)", borderRadius: "24px", padding: "20px", marginBottom: "20px", border: light ? "1px solid rgba(0,0,0,0.12)" : "1px solid rgba(255,255,255,0.10)" }}>
-            <div style={{ fontSize: 15, fontWeight: 900, color: light ? "#1e293b" : "white", display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-              🔒 NINGUÉM VAI VER ISTO.
-            </div>
-            <div style={{ fontSize: 13, color: light ? "#334155" : "#cbd5e1", lineHeight: 1.6, marginBottom: 10 }}>
-              Só tu e eu (Teresa) temos acesso. Não serve para te avaliar — serve para percebermos <strong>juntos</strong> se estás a evoluir.
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color: light ? "#1e293b" : "#f1f5f9", lineHeight: 1.6 }}>
-              Sê honesto/a. Ninguém é perfeito em tudo e não é suposto ser. Se deres tudo 10 não há margem para crescer. 🌱
-            </div>
+      )}
+
+      {passo === 0 && (
+        <div style={CARD}>
+          <div style={{ fontSize: 15, fontWeight: 900, color: "#f1f5f9", marginBottom: 10 }}>🔒 NINGUÉM VAI VER ISTO.</div>
+          <div style={{ fontSize: 13, color: "#cbd5e1", lineHeight: 1.6, marginBottom: 10 }}>
+            Só tu e eu (Teresa) temos acesso. Não serve para te avaliar, serve para percebermos <strong>juntos</strong> se estás a evoluir.
           </div>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#f1f5f9", lineHeight: 1.6, marginBottom: 10 }}>
+            Sê honesto/a. Ninguém é perfeito em tudo e não é suposto ser. Se deres tudo 10 não há margem para crescer. 🌱
+          </div>
+          <div style={{ fontSize: 13, color: "#cbd5e1", lineHeight: 1.6, marginBottom: 16 }}>
+            São {DIMS.length} perguntas, uma por ecrã. O que fores pondo fica guardado, podes sair e continuar depois.
+          </div>
+          <Btn onClick={() => irPara(1)}>Começar →</Btn>
+        </div>
+      )}
 
-          {/* LISTA DINÂMICA (D1 A D6) */}
-          {DIMS.map(dim => {
-            const raw = uData.dScores?.[dim.id];
-            const val = (raw !== undefined && raw > 0) ? raw : 0;
-            const isSet = val > 0;
-            const status = scoreLabel(isSet ? val : 1);
-            const textoEspecifico = getDimDesc(dim, isSet ? val : 1);
+      {dim && (() => {
+        const val = nota(dim.id);
+        const status = scoreLabel(val || 1);
+        return (
+          <div key={dim.id} className="fade-up">
+            <div style={CARD}>
+              <div style={{ fontWeight: 900, fontSize: 16, color: "#fff", marginBottom: 6 }}>{dim.label}</div>
+              <div style={{ fontSize: 13, color: "#94a3b8", marginBottom: 16, lineHeight: 1.5 }}>{dim.desc}</div>
 
-            return (
-              <div key={dim.id} style={CARD}>
-                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
-                  <div style={{ fontSize:9, fontWeight:900, color:"#64748b", letterSpacing:1.5 }}>{dim.id}</div>
-                  {isSet && <div style={{ fontSize:10, fontWeight:900, color:status[1], background:`${status[1]}15`, border:`1px solid ${status[1]}40`, padding:"2px 8px", borderRadius:6 }}>{status[0].toUpperCase()}</div>}
-                </div>
-                <div style={{ fontWeight: 900, fontSize: 14, color: "#fff", marginBottom: 6 }}>{dim.label}</div>
-                <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 20, lineHeight: 1.5 }}>{dim.desc}</div>
-
-                {/* Slider 1-10 */}
-                <input type="range" min="1" max="10" value={isSet ? val : 1}
-                  onChange={async (e) => {
-                    const nS = { ...(uData.dScores || {}), [dim.id]: Number(e.target.value) };
-                    await setDoc(doc(db, "userData", user.username), { dScores: nS }, { merge: true });
-                  }}
-                  style={{ width: "100%", accentColor: isSet ? status[1] : "#475569" }}
-                />
-                {!isSet && (
-                  <div style={{ textAlign:"center", fontSize:11, color:"#475569", marginTop:4, fontWeight:700 }}>
-                    Arrasta o slider para avaliar
-                  </div>
-                )}
-
-                {/* Badge da Nota + Texto dinâmico — só quando avaliado */}
-                {isSet && (
-                  <>
-                    <div style={{ display:"flex", alignItems:"center", gap:12, margin:"16px 0", padding:"14px 18px", borderRadius:16, background:`${status[1]}12`, border:`1px solid ${status[1]}30` }}>
-                      <span style={{ fontSize:40, fontWeight:900, color:"#ffffff", lineHeight:1 }}>{val}</span>
-                      <div>
-                        <div style={{ fontSize:13, fontWeight:900, color:status[1], textTransform:"uppercase", letterSpacing:0.5 }}>{status[0]}</div>
-                        <div style={{ fontSize:10, color:"rgba(255,255,255,0.4)", marginTop:2 }}>em 10 possíveis</div>
-                      </div>
-                    </div>
-                    <div style={{ background:"rgba(15,23,42,0.4)", padding:"16px", borderRadius:"16px", fontSize:13, color:"#e2e8f0", lineHeight:1.6, borderLeft:`4px solid ${status[1]}`, marginBottom:15 }}>
-                      {textoEspecifico}
-                    </div>
-                  </>
-                )}
-
-                {/* Notas em Texto */}
-                {light && <style>{`textarea.auto-nota::placeholder { color: rgba(255,255,255,0.35) !important; }`}</style>}
-                <textarea
-                  className="auto-nota"
-                  value={uData.dNotas?.[dim.id] || ""}
-                  onChange={async (e) => {
-                    const nN = { ...(uData.dNotas || {}), [dim.id]: e.target.value };
-                    await setDoc(doc(db, "userData", user.username), { dNotas: nN }, { merge: true });
-                  }}
-                  style={{ ...INP, fontSize:12, background:"rgba(0,0,0,0.2)" }}
-                  placeholder="Queres dar um exemplo ou explicar esta nota à Teresa?"
-                  rows={2}
-                />
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#94a3b8", marginBottom: 8 }}>De 1 a 10, onde estás agora?</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 8, marginBottom: 14 }}>
+                {[1,2,3,4,5,6,7,8,9,10].map(v => (
+                  <button key={v} onClick={() => darNota(dim.id, v)} aria-pressed={v === val} style={{
+                    padding: "12px 0", borderRadius: 12, fontSize: 16, fontWeight: 900, cursor: "pointer",
+                    border: v === val ? "2px solid #2d3a6f" : "1px solid rgba(45,58,111,0.25)",
+                    background: v === val ? "#2d3a6f" : "rgba(255,255,255,0.6)",
+                    color: v === val ? "#ffffff" : "#2d3a6f",
+                  }}>{v}</button>
+                ))}
               </div>
-            );
-          })}
-          
-          <div style={{ marginTop: "10px" }}>
-            <Btn onClick={submit} disabled={isSubmitting || localSaved} variant="success">
-              {isSubmitting ? "A ENVIAR..." : "FINALIZAR E ENVIAR À TERESA"}
-            </Btn>
+
+              {val > 0 && (
+                <div style={{ background: "rgba(15,23,42,0.4)", padding: "14px 16px", borderRadius: 16, fontSize: 13, color: "#e2e8f0", lineHeight: 1.6, borderLeft: `4px solid ${status[1]}`, marginBottom: 14 }}>
+                  <div style={{ fontWeight: 900, marginBottom: 4 }}>{val} em 10 · {status[0]}</div>
+                  {getDimDesc(dim, val)}
+                </div>
+              )}
+
+              <textarea
+                value={uData.dNotas?.[dim.id] || ""}
+                onChange={e => escreverNota(dim.id, e.target.value)}
+                style={{ ...INP, fontSize: 13, marginBottom: 0 }}
+                placeholder="Queres dar um exemplo ou explicar esta nota à Teresa?"
+                rows={3}
+              />
+            </div>
+            <div style={{ display: "flex", gap: 10 }}>
+              <Btn variant="dark" onClick={() => irPara(passo - 1)}>← Anterior</Btn>
+              <Btn onClick={() => irPara(passo + 1)}>{val ? "Seguinte →" : "Saltar →"}</Btn>
+            </div>
           </div>
+        );
+      })()}
+
+      {passo === FIM && (
+        <>
+          <div style={CARD}>
+            <div style={{ fontWeight: 900, fontSize: 15, color: "#fff", marginBottom: 10 }}>Está tudo certo?</div>
+            {DIMS.map((d, i) => (
+              <button key={d.id} onClick={() => irPara(i + 1)} style={{
+                width: "100%", display: "flex", alignItems: "center", gap: 10, textAlign: "left", cursor: "pointer",
+                padding: "11px 12px", borderRadius: 12, marginBottom: 6,
+                background: "rgba(255,255,255,0.6)", border: "1px solid rgba(45,58,111,0.2)",
+              }}>
+                <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "#12162b" }}>{d.label}</span>
+                <span style={{ fontSize: nota(d.id) ? 17 : 12, fontWeight: 900, color: nota(d.id) ? "#2d3a6f" : "#a3154a" }}>{nota(d.id) || "falta"}</span>
+              </button>
+            ))}
+            <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 6 }}>Toca numa linha para mudar a resposta. Depois de enviar já não dá.</div>
+          </div>
+          <Btn onClick={submit} disabled={isSubmitting || localSaved} variant="success">
+            {isSubmitting ? "A ENVIAR..." : "FINALIZAR E ENVIAR À TERESA"}
+          </Btn>
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import ListaJovens from "./tabs/admin/ListaJovens.jsx";
 import { collection, onSnapshot, doc, getDoc, setDoc, query, orderBy } from "firebase/firestore";
 import { db, registarPushNotifications, revalidarPush } from "./firebase.js";
 import { CYN, AppIcon } from "./theme.jsx";
@@ -8,7 +9,8 @@ import { upd, getWeekKey, nowLabel, ALLOWED_USERNAMES, JEEP_LIST, SPECIAL_USERS 
 // ── IMPORTAÇÃO DAS FATIAS ──
 import AdminGeral from './tabs/admin/AdminGeral.jsx';
 import AdminJovens from './tabs/admin/AdminJovens.jsx';
-import AdminPrograma from './tabs/admin/AdminPrograma.jsx';
+import AdminLancar from './tabs/admin/AdminLancar.jsx';
+import AdminDefinicoes from './tabs/admin/AdminDefinicoes.jsx';
 import AdminPia from './tabs/admin/AdminPia.jsx';
 import AdminMural from './tabs/admin/AdminMural.jsx';
 import AdminPiaMais from './tabs/admin/AdminPiaMais.jsx';
@@ -21,6 +23,9 @@ const JEEP_8 = JEEP_LIST.filter(j => !["teresa","ricardo","demo"].includes(j.use
 
 export default function TeresaAdmin({ user, onLogout }) {
   const [adminTab, setAdminTab] = useState("geral");
+  // O que está aberto no separador Lançar: { id, preset } ou null (a grelha).
+  const [lancarAlvo, setLancarAlvo] = useState(null);
+  const irLancar = (id, preset = null) => { setLancarAlvo({ id, preset }); setAdminTab("lancar"); window.scrollTo?.(0, 0); };
   const [previewUser, setPreviewUser] = useState(null);
   usarFundoClaro();
 
@@ -155,13 +160,14 @@ export default function TeresaAdmin({ user, onLogout }) {
 
 const ADMIN_TABS = [
     ["geral",     unreadNotifsCount > 0 ? `📊 Geral (${unreadNotifsCount})` : "📊 Geral"],
+    ["lancar",    "🚀 Lançar"],
     ["jovens",    "👥 Jovens"],
-    ["programa",  "🎯 Programa"],
     ["pia",       "📋 PIA +"],
     ["forum",     "🌐 Fórum"],
     ["satisfacao","😊 Satisfação"],
     ["msgs",      "💬 Msgs"],
     ["preview",   "👁️ Preview"],
+    ["definicoes","⚙️ Definições"],
   ];
 
   // ── MODO PREVIEW — full screen JovensApp quando um jovem está selecionado ──
@@ -230,7 +236,7 @@ const ADMIN_TABS = [
           return (
             <button 
               key={t[0]} 
-              onClick={() => setAdminTab(t[0])} 
+              onClick={() => { setLancarAlvo(null); setAdminTab(t[0]); }} 
               style={{ 
                 padding: "12px 16px", 
                 background: isA ? "#cdd3e8" : "transparent", 
@@ -251,9 +257,10 @@ const ADMIN_TABS = [
 
       <div className="admin-cores" style={{ maxWidth: 720, margin: "0 auto", padding: "20px 16px" }}>
         {/* RENDERIZAÇÃO DAS FATIAS */}
-        {adminTab === "geral"     && <AdminGeral allShared={allShared} leaderboard={leaderboard} adminNotifs={adminNotifs} setAdminTab={setAdminTab} />}
+        {adminTab === "geral"     && <AdminGeral allShared={allShared} leaderboard={leaderboard} adminNotifs={adminNotifs} setAdminTab={setAdminTab} irLancar={irLancar} />}
         {adminTab === "jovens"    && <AdminJovens amMedals={amMedals} setAmMedals={setAmMedals} allShared={allShared} weekStartTs={weekStartTs} />}
-        {adminTab === "programa"  && <AdminPrograma allShared={allShared} events={events} missions={missions} activeQ={activeQ} />}
+        {adminTab === "lancar"    && <AdminLancar allShared={allShared} events={events} missions={missions} activeQ={activeQ} alvo={lancarAlvo} setAlvo={setLancarAlvo} />}
+        {adminTab === "definicoes"&& <AdminDefinicoes allShared={allShared} />}
         {adminTab === "pia"       && <AdminPiaMais allShared={allShared} />}
         {adminTab === "forum"     && <AdminMural only="forum" />}
         {adminTab === "satisfacao"&& <AdminSatisfacao />}
@@ -264,7 +271,7 @@ const ADMIN_TABS = [
               Escolhe um jovem para ver a app exatamente como ele/ela a vê. Podes navegar entre tabs mas não podes fazer alterações.
             </div>
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
-              {JEEP_8.map(j => (
+              <ListaJovens lista={JEEP_8} render={j => (
                 <button key={j.username} onClick={() => setPreviewUser(j)} style={{
                   display:"flex", alignItems:"center", gap:14, padding:"14px 16px",
                   background:"rgba(255,255,255,0.03)", border:`1px solid rgba(255,255,255,0.07)`,
@@ -275,7 +282,7 @@ const ADMIN_TABS = [
                   {j.name}
                   <span style={{ marginLeft:"auto", fontSize:11, color:"#475569" }}>Ver app →</span>
                 </button>
-              ))}
+              )} />
             </div>
           </div>
         )}

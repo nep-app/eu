@@ -1,20 +1,19 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { collection, onSnapshot, query, orderBy, doc, getDocs, setDoc } from "firebase/firestore";
+import { onSnapshot, doc } from "firebase/firestore";
 import { db } from "../firebase.js";
 import { CYN, TXT_MUT, BG, PNK, GRN } from "../theme.jsx";
-import { CHANNELS, JEEP_LIST, getWeekKey, nowLabel } from "../data.js";
+import { GRUPOS_FORUM, grupoForum, JEEP_LIST, getWeekKey, nowLabel } from "../data.js";
 import { TT, temaClaro } from "../temaClaro.js";
 import { ThemeCtx } from "../JovensApp.jsx";
+import { usePostsForum } from "../usePostsForum.js";
 import ForumPost     from './forum/ForumPost.jsx';
 import ForumComposer from './forum/ForumComposer.jsx';
 
-// Per-channel accent colors for light mode
+// Cor de cada canal (tema claro)
 const CHANNEL_COLORS = {
-  anuncios:  "#f59e0b", // amber — announcements
-  csi:       "#ef4444", // red — CSI investigative
-  monitor:   "#22c55e", // green — trophies/victories
-  olx:       "#a855f7", // purple — marketplace/trocas
-  coffee:    "#78716c", // warm brown — coffee
+  anuncios:  "#f59e0b", // âmbar
+  trabalho:  "#22c55e", // verde
+  convivio:  "#a855f7", // roxo
 };
 
 const isAdmin = (u) => u?.username === "admin";
@@ -42,8 +41,7 @@ function parseTimeStr(t) {
 export default function ForumTab({ user, data = {}, forumCollection = "forum", initialCanal = null }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
-  const [canalAtivo, setCanalAtivo] = useState(initialCanal || "anuncios");
-  const [listaPosts, setListaPosts]  = useState([]);
+  const [canalAtivo, setCanalAtivo] = useState(grupoForum(initialCanal)?.id || "anuncios") /* id do grupo */;
   const [allMedals,  setAllMedals]   = useState({});
 
   // Load current-week medals for all users
@@ -60,23 +58,13 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
     return () => unsubs.forEach(u => u());
   }, []);
 
-  useEffect(() => {
-    const q = query(collection(db, forumCollection, canalAtivo, "posts"));
-    return onSnapshot(q, snap => {
-      const posts = snap.docs.map(d => ({ id:d.id, ...d.data() }))
-        // Posts de teste (com target) só aparecem ao próprio destinatário.
-        .filter(p => !p.target || p.target === "all" || p.target === user.username);
-      posts.sort((a, b) => {
-        const ta = a.ts || parseTimeStr(a.time);
-        const tb = b.ts || parseTimeStr(b.time);
-        return tb - ta;
-      });
-      setListaPosts(posts);
-    });
-  }, [canalAtivo, forumCollection]);
+  const quandoFoi = p => p.ts || parseTimeStr(p.time);
+  const listaPosts = usePostsForum(canalAtivo, forumCollection)
+    // Posts de teste (com target) só aparecem ao próprio destinatário.
+    .filter(p => !p.target || p.target === "all" || p.target === user.username)
+    .sort((a, b) => quandoFoi(b) - quandoFoi(a));
 
-
-  const canalInfo = CHANNELS.find(c => c.id === canalAtivo);
+  const canalInfo = grupoForum(canalAtivo);
   const adminOnlyLocked = canalInfo?.adminOnly && !isAdmin(user);
 
   const isDemo = forumCollection === "forum_demo";
@@ -95,7 +83,7 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
 
       {/* ── CANAIS ─────────────────────────────────────────────────────── */}
       <div style={{ padding:"16px 16px 0", display:"flex", flexWrap:"wrap", justifyContent:"center", gap:8 }}>
-        {CHANNELS.map(ch => {
+        {GRUPOS_FORUM.map(ch => {
           const sel = canalAtivo === ch.id;
           const chColor = CHANNEL_COLORS[ch.id] || CYN;
           return (
@@ -133,7 +121,7 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
                 🔔 Este canal é só para anúncios da Teresa. Podes comentar nos posts abaixo!
               </div>
             ) : (
-              <ForumComposer user={user} canalAtivo={canalAtivo} infoCanal={canalInfo} forumCollection={forumCollection} />
+              <ForumComposer user={user} canalAtivo={canalInfo.publica} infoCanal={canalInfo} forumCollection={forumCollection} />
             )}
           </div>
 
@@ -148,7 +136,7 @@ export default function ForumTab({ user, data = {}, forumCollection = "forum", i
               listaPosts.map(post => {
                 const mencaoNotif = (data.myNotifs || []).find(n => n.mencao && !n.read && n.postId === post.id);
                 return (
-                  <ForumPost key={post.id} post={post} user={user} canalAtivo={canalAtivo}
+                  <ForumPost key={post.id} post={post} user={user} canalAtivo={post.canal}
                     forumCollection={forumCollection} authorMedals={allMedals[post.username] || []}
                     mencaoNotif={mencaoNotif} />
                 );

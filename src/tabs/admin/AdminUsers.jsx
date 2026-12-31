@@ -1,9 +1,38 @@
+import { CAIXAS_ADMIN } from "../../temaClaro.js";
+import ListaJovens from "./ListaJovens.jsx";
 import React, { useState, useEffect } from 'react';
 import { doc, setDoc, getDoc, addDoc, collection, onSnapshot, updateDoc, deleteField, arrayUnion } from "firebase/firestore";
 import { db, reporPasswordJovem } from "../../firebase.js";
 import { CARD, SL, CYN, PRP, GRN, RadarChart, INP } from "../../theme.jsx";
-import { JEEP_LIST, ALL_MEDALS, upd, nowLabel, nowFull, PIA_FIELDS, PIA_SECTIONS, getWeekKey, fmtDate } from "../../data.js";
+import { JEEP_LIST, ALL_MEDALS, upd, nowLabel, nowFull, PIA_FIELDS, PIA_SECTIONS, getWeekKey, fmtDate, emFalta } from "../../data.js";
 import { aviso } from "../../aviso.jsx";
+
+const estadoCap = (c = {}) => c.locked ? "Entregue" : c.unlocked ? "Aberta para escrita" : "Fechada";
+
+// Secção do dossier: fechada mostra só o título e um resumo; aberta mostra o
+// cartão completo de sempre.
+function Fecho({ titulo, resumo, cor = 0, children }) {
+  const [aberto, setAberto] = useState(false);
+  if (aberto) return (
+    <div className={`caixa-cor-${cor}`}>
+      <button onClick={() => setAberto(false)} style={{ display:"block", marginLeft:"auto", background:"none", border:"none", color:"#2d3a6f", fontSize:12, fontWeight:800, cursor:"pointer", padding:"4px 6px 6px" }}>▲ Fechar secção</button>
+      {children}
+    </div>
+  );
+  return (
+    <button onClick={() => setAberto(true)} style={{
+      width:"100%", display:"flex", alignItems:"center", gap:10, textAlign:"left", cursor:"pointer",
+      padding:"13px 16px", borderRadius:16, background:CAIXAS_ADMIN[cor][0],
+      border:"1px solid rgba(45,58,111,0.2)", borderLeft:`5px solid ${CAIXAS_ADMIN[cor][1].dot}`,
+    }}>
+      <span style={{ flex:1, minWidth:0 }}>
+        <span style={{ display:"block", fontSize:14, fontWeight:800, color:"#12162b" }}>{titulo}</span>
+        <span style={{ display:"block", fontSize:11, fontWeight:600, color:"#2d3a6f", marginTop:2 }}>{resumo}</span>
+      </span>
+      <span style={{ color:"#2d3a6f", fontWeight:900 }}>▼</span>
+    </button>
+  );
+}
 
 // Janela do dossier do jovem. Vive FORA do AdminUsers de propósito: quando
 // estava lá dentro, era reconstruída de cada vez que os dados em tempo real
@@ -36,6 +65,9 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
     const [xpEdit, setXpEdit] = useState(String(uData.weekXp || 0));
     // Histórico de todas as entradas na app (guardado em users/{username}.logins).
     const entradas = [...((usersMeta[username] || {}).logins || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const [features, setFeatures] = useState({});
+    useEffect(() => onSnapshot(doc(db, "config", "features"), sn => setFeatures(sn.exists() ? sn.data() : {})), []);
+    const faltas = emFalta(uData, features);
     const [feedbackAuto, setFeedbackAuto] = useState("");
     const [feedbackPia, setFeedbackPia]   = useState("");
     const [feedbackPush, setFeedbackPush] = useState(false);
@@ -121,11 +153,27 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
           <button onClick={onClose} style={{ background:"rgba(255,255,255,0.1)", border:"none", color:"#fff", padding:"10px 20px", borderRadius:12, fontWeight:900, cursor:"pointer" }}>FECHAR ✕</button>
         </div>
 
-        <div style={{ display:"grid", gridTemplateColumns:"1fr", gap:15, maxWidth:600, margin:"0 auto" }}>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr", gap:10, maxWidth:600, margin:"0 auto" }}>
 
-
+          {/* RESUMO */}
+          <div style={{ ...CARD, marginBottom:0 }}>
+            {[
+              ["🕐 Última entrada", entradas[0] ? new Date(entradas[0].ts || entradas[0].iso).toLocaleString("pt-PT", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "Sem registo"],
+              ["⏳ Por entregar", faltas.length ? faltas.map(f => f.nome).join(", ") : "Nada 🎉"],
+              ["⚡ XP", `${semanaXp} esta semana · ${totalXp} no total`],
+              ["🏅 Medalhas", `${weekMedals.length} esta semana · ${allTimeMedals.length} no total`],
+              ["💌 Cápsulas", `Meio-Caminho: ${estadoCap(uData.cap)} · Final: ${estadoCap(uData.cap2)}`],
+              ["🔔 Push", aparelhos === null ? "A ver…" : aparelhos.length ? `Ligado em ${aparelhos.length} aparelho${aparelhos.length !== 1 ? "s" : ""}` : "Desligado"],
+            ].map(([k, v], i) => (
+              <div key={k} style={{ display:"flex", gap:12, padding:"8px 0", borderTop: i ? "1px solid rgba(255,255,255,0.07)" : "none", fontSize:13, lineHeight:1.45 }}>
+                <span style={{ width:120, flexShrink:0, fontWeight:800, color:"#94a3b8" }}>{k}</span>
+                <span style={{ flex:1, fontWeight:700, color:"#e2e8f0" }}>{v}</span>
+              </div>
+            ))}
+          </div>
 
           {/* MEDALHAS */}
+          <Fecho cor={1} titulo="🏅 Medalhas" resumo={`${weekMedals.length} esta semana · ${allTimeMedals.length} no total`}>
           <div style={CARD}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
               <div style={SL}>🏅 Medalhas desta Semana</div>
@@ -181,16 +229,20 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               </div>
             )}
           </div>
+          </Fecho>
 
           {/* RODA DA VIDA */}
+          <Fecho cor={2} titulo="🌸 Roda da Vida" resumo={uData.roda ? (uData.rodaSavedAt ? `Gravada: ${uData.rodaSavedAt}` : "Com dados") : "Sem dados"}>
           <div style={CARD}>
             <div style={SL}>🌸 Bem-estar (Roda da Vida)</div>
             {uData.roda
               ? <RadarChart scores={uData.roda} color={CYN} />
               : <div style={{ textAlign:"center", color:"#475569", padding:20, fontSize:13 }}>Sem dados.</div>}
           </div>
+          </Fecho>
 
           {/* SECÇÃO: PIA — conteúdo completo */}
+          <Fecho cor={3} titulo="🚀 PIA" resumo={uData.piaSaved ? `Enviado ${uData.piaSavedAt || ""}` : "Ainda não enviado"}>
           <div style={CARD}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
               <div style={SL}>🚀 PIA — Plano Individual de Ação</div>
@@ -319,8 +371,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               );
             })()}
           </div>
+          </Fecho>
 
           {/* SECÇÃO: FUNCIONALIDADES INDIVIDUAIS */}
+          <Fecho cor={4} titulo="🎛️ Funcionalidades só desta pessoa" resumo={Object.keys(uData.featureOverrides || {}).length ? "Tem exceções" : "Segue o geral"}>
           <div style={CARD}>
             <div style={SL}>🔧 Funcionalidades (este jovem)</div>
             <div style={{ fontSize:11, color:"#475569", marginBottom:12 }}>
@@ -372,8 +426,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               );
             })()}
           </div>
+          </Fecho>
 
           {/* SECÇÃO: CÁPSULA DE MEIO-CAMINHO */}
+          <Fecho cor={5} titulo="💌 Cápsula de Meio-Caminho" resumo={estadoCap(uData.cap)}>
           <div style={CARD}>
             <div style={SL}>💌 Cápsula de Meio-Caminho</div>
             {(() => {
@@ -404,8 +460,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               );
             })()}
           </div>
+          </Fecho>
 
           {/* CÁPSULA FINAL */}
+          <Fecho cor={0} titulo="💌 Cápsula Final" resumo={estadoCap(uData.cap2)}>
           <div style={CARD}>
             <div style={SL}>💌 Cápsula Final</div>
             {(() => {
@@ -451,8 +509,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               );
             })()}
           </div>
+          </Fecho>
 
           {/* ENTRADAS NA APP — todas as vezes que abriu */}
+          <Fecho cor={1} titulo="🚪 Entradas na app" resumo={`${entradas.length} registada${entradas.length !== 1 ? "s" : ""}`}>
           <div style={CARD}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
               <div style={SL}>🚪 Entradas na App</div>
@@ -481,8 +541,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               </div>
             )}
           </div>
+          </Fecho>
 
           {/* HISTÓRICO — com botão de apagar por entrada */}
+          <Fecho cor={2} titulo="📜 Linha do tempo" resumo={`${publicHistory.length} registo${publicHistory.length !== 1 ? "s" : ""}`}>
           <div style={CARD}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
               <div style={SL}>📜 Linha do Tempo</div>
@@ -509,8 +571,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               )}
             </div>
           </div>
+          </Fecho>
 
           {/* HISTÓRICO DE RESPOSTAS ARQUIVADAS */}
+          <Fecho cor={3} titulo="🗄️ Respostas anteriores" resumo={"Perguntas, autoavaliações, PIA e Satisfação"}>
           {(() => {
             const hP = [...(uData.perguntasHistorico || [])].reverse();
             const hS = [...(uData.satisfacaoHistorico || [])].reverse();
@@ -526,7 +590,7 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               }).reverse();
             })();
             const hPIA = [...(uData.piaHistorico || [])].reverse();
-            if (hP.length === 0 && hS.length === 0 && hA.length === 0 && hPIA.length === 0) return null;
+            if (hP.length === 0 && hS.length === 0 && hA.length === 0 && hPIA.length === 0) return <div style={CARD}>Ainda não há respostas arquivadas.</div>;
             return (
               <div style={CARD}>
                 <div style={SL}>🗄️ Arquivo de Respostas Anteriores</div>
@@ -637,8 +701,10 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               </div>
             );
           })()}
+          </Fecho>
 
           {/* REPOSIÇÕES DE EMERGÊNCIA */}
+          <Fecho cor={4} titulo="🔧 Reposições, password e aparelhos" resumo={"Para emergências. Inclui dar feedback à autoavaliação"}>
           <div style={{ ...CARD, border:"1.5px dashed rgba(244,63,94,0.25)", background:"rgba(244,63,94,0.04)" }}>
             <div style={{ fontSize:10, fontWeight:900, color:"#f43f5e", letterSpacing:1.5, textTransform:"uppercase", marginBottom:14 }}>
               🔧 Reposições de Emergência
@@ -802,6 +868,7 @@ function DossierModal({ username, onClose, allShared, amMedals, weekStartTs, mis
               </div>
             </div>
           </div>
+          </Fecho>
 
         </div>
       </div>
@@ -998,39 +1065,10 @@ export default function AdminUsers({ amMedals, setAmMedals, allShared, weekStart
 
   // ── DOSSIER MODAL ─────────────────────────────────────────────────────────
 
-  const demoEntradas = [...((usersMeta.demo || {}).logins || [])].sort((a, b) => (b.ts || 0) - (a.ts || 0));
   return (
     <>
-      {/* Entradas na conta de demonstração (partilhada) */}
-      <div style={{ ...CARD, marginBottom:15 }}>
-        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom: demoEntradas.length ? 12 : 0 }}>
-          <div style={SL}>🎭 Entradas na conta Demo</div>
-          <div style={{ fontSize:10, color:CYN, fontWeight:800 }}>{demoEntradas.length} entrada{demoEntradas.length !== 1 ? "s" : ""}</div>
-        </div>
-        {demoEntradas.length === 0 ? (
-          <div style={{ textAlign:"center", color:"#475569", padding:12, fontSize:12 }}>
-            Ainda ninguém entrou na demo (fica registado a partir de agora).
-          </div>
-        ) : (
-          <div style={{ maxHeight:220, overflowY:"auto", paddingRight:4, display:"flex", flexDirection:"column", gap:5 }}>
-            {demoEntradas.map((e, i) => {
-              const d = new Date(e.ts || e.iso);
-              const label = d.toLocaleDateString("pt-PT", { weekday:"short", day:"2-digit", month:"2-digit", year:"2-digit" });
-              const hora  = d.toLocaleTimeString("pt-PT", { hour:"2-digit", minute:"2-digit" });
-              return (
-                <div key={e.ts ?? i} style={{ display:"flex", justifyContent:"space-between", alignItems:"center",
-                  padding:"7px 10px", borderRadius:8, background:"rgba(0,0,0,0.2)", fontSize:12 }}>
-                  <span style={{ color:"#e2e8f0", fontWeight:600, textTransform:"capitalize" }}>{label}</span>
-                  <span style={{ color:"#5a7a9a", fontWeight:700 }}>{hora}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-    <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:15 }}>
-      {JEEP_LIST.map(j => {
+    <div>
+      <ListaJovens lista={JEEP_LIST} grelha={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:15 }} render={j => {
         const medalDoc    = amMedals[j.username] || {};
         const weekKey     = getWeekKey();
         const wMedals     = (medalDoc.weekKey === weekKey ? medalDoc.week : []) || [];
@@ -1065,7 +1103,7 @@ export default function AdminUsers({ amMedals, setAmMedals, allShared, weekStart
             }}>VER DOSSIER</button>
           </div>
         );
-      })}
+      }} />
 
       {userSelecionado && (
         <DossierModal username={userSelecionado} onClose={() => setUserSelecionado(null)}

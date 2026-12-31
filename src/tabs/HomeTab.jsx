@@ -36,7 +36,7 @@ function parseDateStr(str) {
   return 0;
 }
 
-export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForumCanal, setPiaAtividade, previewMode }) {
+export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForumCanal, setPiaAtividade, setRecursoAlvo, previewMode }) {
   const agendaRef = useRef(null);
   // Na conta demo escondemos as notificações do fórum (são mais privadas).
   const isDemo = user?.isDemo || user?.username === "demo";
@@ -80,7 +80,7 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
       <HomeTodo
         user={user} data={data} setTab={setTab}
         setDesafiosSubTab={setDesafiosSubTab} features={data.features}
-        notifs={notifs} onDeleteNotif={dismissNotif} onLimparNotifs={limparNotifs} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade}
+        notifs={notifs} onDeleteNotif={dismissNotif} onLimparNotifs={limparNotifs} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade} setRecursoAlvo={setRecursoAlvo}
         mencaoNotifs={mencaoNotifs} previewMode={previewMode}
         scrollToAgenda={() => agendaRef.current?.scrollIntoView({ behavior:"smooth" })}
       />

@@ -28,6 +28,7 @@ export default function RodaVida({ user, data, features = {} }) {
       const newH = [...history, { date: ts, action: `Atualizou Roda da Vida (${share ? "Enviado à Admin" : "Privado"})`, ts: Date.now(), xp: 20 }];
       await setDoc(doc(db, "userData", user.username), {
         roda, rodaSaves: newSaves, rodaShared: share, rodaSavedAt: ts,
+        rodaSaved: true, // fecha o pedido da Teresa (Ações Pendentes e lembretes)
         history: newH, weekXp: (uData.weekXp || 0) + 20, ...streakUpdate
       }, { merge: true });
       if (share) {

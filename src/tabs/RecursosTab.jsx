@@ -45,12 +45,17 @@ const CTV_DIMS = [
   ["D6", "Intervenção",     "#2E9E7B"],
 ];
 
-// Secções da aba. A categoria de cada recurso (campo `categoria`, gerido no admin)
+// Este ficheiro serve duas abas da barra: PIA (o que é do próprio jovem) e
+// Recursos (materiais). A categoria de cada recurso (campo `categoria`, gerido no admin)
 // decide onde aparece. Recursos sem categoria caem em "guias".
-const SECOES = [
-  { id:"pia",     icone:"🚀", label:"PIA" },
-  { id:"jogo",    icone:"🎲", label:"Atividades" },
+const SECOES_PIA = [
+  { id:"pia",     icone:"🚀", label:"O meu plano" },
+  { id:"roda",    icone:"🌸", label:"Roda da Vida" },
+  { id:"capsula", icone:"💌", label:"Cápsulas" },
+];
+const SECOES_RECURSOS = [
   { id:"guia",    icone:"📘", label:"Guias" },
+  { id:"jogo",    icone:"🎲", label:"Jogos" },
   { id:"site",    icone:"🌐", label:"Sites" },
   { id:"doc",     icone:"📄", label:"Docs" },
 ];
@@ -62,11 +67,12 @@ const VAZIO = {
   doc:  "Ainda não há documentos disponíveis.",
 };
 
-export default function RecursosTab({ user, data = {}, features = {}, initialAtividade = null }) {
+export default function RecursosTab({ user, data = {}, features = {}, modo = "recursos", initialAtividade = null, recursoAlvo = null }) {
   const light = useContext(ThemeCtx);
   const claro = temaClaro(user);
-  const [secao, setSecao] = useState(initialAtividade ? "jogo" : "pia");
-  const [atividade, setAtividade] = useState(initialAtividade); // dentro de "Atividades": null|"roda"|"capsula"
+  const SECOES = modo === "pia" ? SECOES_PIA : SECOES_RECURSOS;
+  // initialAtividade: "roda" | "capsula" | "raiox" (este abre o plano já no Raio-X)
+  const [secao, setSecao] = useState(SECOES.some(s => s.id === initialAtividade) ? initialAtividade : SECOES[0].id);
   const [recursosDb, setRecursosDb] = useState([]);
   const [arcadeCfg, setArcadeCfg] = useState({ users: [], jogos: {} });
   const [jogoUrl, setJogoUrl] = useState(null);   // jogo "Como te vês" aberto dentro da app (iframe)
@@ -83,6 +89,13 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
       setRecursosDb(fromDb);
     });
   }, [user.username]);
+
+  // Vindo de uma notificação "Novo recurso": abre logo a secção onde ele está.
+  useEffect(() => {
+    if (!recursoAlvo) return;
+    const r = recursosDb.find(x => (x.titulo || "").trim().startsWith(recursoAlvo));
+    if (r) setSecao(r.categoria || "guia");
+  }, [recursoAlvo, recursosDb]);
 
   // Configuração do Arcade (escondido por defeito).
   useEffect(() => {
@@ -155,6 +168,9 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
     if (cat === "doc" && isDemo) return [...demoDocs(), ...recursosDb.filter(r => catOf(r) === "doc")];
     return recursosDb.filter(r => catOf(r) === cat);
   };
+
+  // Sem jogos ligados para esta pessoa, o botão Jogos não aparece.
+  const temJogos = listaDa("jogo").length > 0 || ctvHist.length > 0;
 
   const roxo = claro ? "#6d28d9" : "#a5b4fc";
   const roxo2 = claro ? "#7c3aed" : "#818cf8";
@@ -236,30 +252,6 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
     );
   };
 
-  const voltarStyle = {
-    background:"rgba(139,92,246,0.10)", border:"1px solid rgba(139,92,246,0.30)",
-    color:"#a78bfa", borderRadius:12, padding:"7px 14px", fontSize:12, fontWeight:800,
-    cursor:"pointer", marginBottom:14,
-  };
-
-  const renderActivityButton = (icone, titulo, desc, onClick, cor = "#2196F3") => (
-    <button key={titulo} onClick={onClick} style={{
-      width:"100%", textAlign:"left", cursor:"pointer",
-      padding:"14px 16px", borderRadius:18, marginBottom:10,
-      background: `${cor}26`,
-      border: `1px solid ${cor}66`,
-      borderLeft: `6px solid ${cor}`,
-      display:"flex", alignItems:"center", gap:14,
-    }}>
-      <span style={{ width:46, height:46, borderRadius:13, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, background:`${cor}44`, border:`1px solid ${cor}` }}>{icone}</span>
-      <div style={{ flex:1 }}>
-        <div style={{ fontSize:13, fontWeight:800, color:cor }}>{titulo}</div>
-        <div style={{ fontSize:11, color:roxo2, marginTop:2 }}>{desc}</div>
-      </div>
-      <span style={{ fontSize:16, color:cor }}>→</span>
-    </button>
-  );
-
   return (
     <div style={{ paddingBottom:100 }}>
       {/* ── JOGO "Como te vês" aberto dentro da app (para guardar as respostas) ── */}
@@ -285,12 +277,12 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
         </div>
       )}
 
-      {/* ── SUB-NAVEGAÇÃO (PIA · Jogos · Guias · Sites · Documentos) ── */}
+      {/* ── SUB-NAVEGAÇÃO ── */}
       <div style={{ display:"flex", gap:6, padding:"16px 12px 0", justifyContent:"center" }}>
-        {SECOES.map(s => {
+        {SECOES.filter(s => s.id !== "jogo" || temJogos).map(s => {
           const sel = secao === s.id;
           return (
-            <button key={s.id} onClick={() => { setSecao(s.id); setAtividade(null); }} style={{
+            <button key={s.id} onClick={() => setSecao(s.id)} style={{
               display:"flex", flexDirection:"column", alignItems:"center", gap:3, flex:"1 1 0", minWidth:0,
               padding:"11px 4px", borderRadius:16, cursor:"pointer", transition:"all 0.18s",
               border: sel ? "1px solid rgba(124,92,255,0.80)" : "1px solid rgba(124,92,255,0.22)",
@@ -307,23 +299,15 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
       </div>
 
       {secao === "pia" ? (
-        <PiaTab user={user} data={data} />
+        <PiaTab user={user} data={data} initialSub={initialAtividade === "raiox" ? "raiox" : null} />
+      ) : secao === "roda" ? (
+        <div style={{ padding:"16px 16px 0" }}><RodaVida user={user} data={data} features={features} /></div>
+      ) : secao === "capsula" ? (
+        <div style={{ padding:"16px 16px 0" }}><Capsulas user={user} data={data} /></div>
       ) : secao === "jogo" ? (
         <div style={{ padding:"16px 16px 0" }}>
-          {atividade === "roda" ? (
-            <>
-              <button onClick={() => setAtividade(null)} style={voltarStyle}>← Atividades</button>
-              <RodaVida user={user} data={data} features={features} />
-            </>
-          ) : atividade === "capsula" ? (
-            <>
-              <button onClick={() => setAtividade(null)} style={voltarStyle}>← Atividades</button>
-              <Capsulas user={user} data={data} />
-            </>
-          ) : (
-            <>
               <div style={{ fontSize:10, fontWeight:900, letterSpacing:2, color: claro ? "#4a3f80" : "#6366f1", textTransform:"uppercase", marginBottom:12 }}>
-                🎲 Atividades
+                🎲 Jogos
               </div>
               {/* Jogo "Como te vês" primeiro, e logo a seguir as suas respostas guardadas */}
               {listaDa("jogo").filter(r => r.n === 4).map(renderCard)}
@@ -396,11 +380,6 @@ export default function RecursosTab({ user, data = {}, features = {}, initialAti
 
               {/* Restantes jogos (1, 2, 3) e recursos-jogo da BD, depois das respostas */}
               {listaDa("jogo").filter(r => r.n !== 4).map(renderCard)}
-
-              {renderActivityButton("🌸", "Roda da Vida", "Avalia as diferentes áreas da tua vida e envia à Teresa.", () => setAtividade("roda"), "#FF4FA3")}
-              {renderActivityButton("💌", "Cápsulas do Tempo", "Deixa mensagens trancadas para o teu futuro.", () => setAtividade("capsula"), "#F0932B")}
-            </>
-          )}
         </div>
       ) : (
         <div style={{ padding:"16px 16px 0" }}>

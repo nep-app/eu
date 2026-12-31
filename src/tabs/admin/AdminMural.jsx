@@ -3,7 +3,8 @@ import { collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, getDocs, set
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../../firebase.js";
 import { CARD, SL, CYN, PNK, INP } from "../../theme.jsx";
-import { nowLabel, nowFull, CHANNELS, JEEP_LIST, JEEP_ATIVOS, FORUM_REACTIONS, ALLOWED_USERNAMES, ALLOWED_ATIVOS, FORMATOS_PERGUNTA } from "../../data.js";
+import { nowLabel, nowFull, GRUPOS_FORUM, grupoForum, JEEP_LIST, JEEP_ATIVOS, FORUM_REACTIONS, ALLOWED_USERNAMES, ALLOWED_ATIVOS, FORMATOS_PERGUNTA } from "../../data.js";
+import { usePostsForum } from "../../usePostsForum.js";
 import { notificarMencoes, detetarMencao, inserirMencao, candidatosMencao } from "../../forumMencoes.js";
 import MencaoLista from "../forum/MencaoLista.jsx";
 import ForumPergunta from "../forum/ForumPergunta.jsx";
@@ -16,8 +17,13 @@ export default function AdminMural({ only = null }) {
   const [subtab, setSubtab] = useState(only || "forum");
 
   // ── FORUM ──
+  // `channel` é o GRUPO escolhido (Anúncios, Trabalho, Convívio). Os posts dele
+  // podem estar em dois canais guardados: grava-se sempre em docPost(id).
   const [channel, setChannel] = useState("anuncios");
-  const [posts, setPosts] = useState([]);
+  const posts = usePostsForum(channel);
+  const grupo = grupoForum(channel);
+  const canalNovo = grupo.publica;
+  const docPost = pid => doc(db, "forum", posts.find(p => p.id === pid)?.canal || canalNovo, "posts", pid);
   const [fPost, setFPost] = useState("");
   const [mediaFiles, setMediaFiles] = useState([]); // várias imagens + no máx. 1 vídeo
   const [isUploading, setIsUploading] = useState(false);
@@ -75,11 +81,6 @@ export default function AdminMural({ only = null }) {
   const [editandoR, setEditandoR] = useState(null);
   const [editRDraft, setEditRDraft] = useState({});
 
-  useEffect(() => {
-    return onSnapshot(collection(db, "forum", channel, "posts"), snap =>
-      setPosts(snap.docs.map(d => ({ id:d.id, ...d.data() })))
-    );
-  }, [channel]);
 
   useEffect(() => {
     return onSnapshot(collection(db, "recursos"), snap =>
@@ -140,13 +141,13 @@ export default function AdminMural({ only = null }) {
   // teste só substitui outro de teste — nunca tira o destaque que todos veem.
   async function limparOutrosDestaques(exceptId, target = "all") {
     const outros = posts.filter(p => p.destaque && p.id !== exceptId && (p.target || "all") === target);
-    await Promise.all(outros.map(p => updateDoc(doc(db, "forum", channel, "posts", p.id), { destaque: false })));
+    await Promise.all(outros.map(p => updateDoc(docPost(p.id), { destaque: false })));
   }
 
   // Liga/desliga o destaque de um post; ao ligar, substitui o anterior do canal.
   async function alternarDestaque(p) {
     const novo = !p.destaque;
-    await updateDoc(doc(db, "forum", channel, "posts", p.id), { destaque: novo });
+    await updateDoc(docPost(p.id), { destaque: novo });
     if (novo) await limparOutrosDestaques(p.id, p.target || "all");
   }
 
@@ -171,7 +172,7 @@ export default function AdminMural({ only = null }) {
   // Mantém autor, reações e comentários. Pode correr uma vez — depois o
   // backstage fica vazio. Os posts nunca se perdem (só mudam de canal).
   async function importarBackstage() {
-    if (!window.confirm("Importar todos os posts antigos do Backstage para o Super Monitores?\n\nOs posts passam para este canal (mantêm autor, reações e comentários). É seguro — não se perde nada.")) return;
+    if (!window.confirm("Importar todos os posts antigos do Backstage para o Trabalho?\n\nOs posts passam para este canal (mantêm autor, reações e comentários). É seguro — não se perde nada.")) return;
     const snap = await getDocs(collection(db, "forum", "backstage", "posts"));
     if (snap.empty) { aviso("Não há posts no Backstage para importar (ou já foram todos importados)."); return; }
     let n = 0;
@@ -181,7 +182,7 @@ export default function AdminMural({ only = null }) {
       await deleteDoc(doc(db, "forum", "backstage", "posts", d.id));
       n++;
     }
-    aviso(`${n} post(s) importado(s) do Backstage para o Super Monitores. ✓`);
+    aviso(`${n} post(s) importado(s) do Backstage para o Trabalho. ✓`);
   }
 
   function adicionarFicheirosAdmin(e) {
@@ -217,7 +218,7 @@ export default function AdminMural({ only = null }) {
         const url = await getDownloadURL(fileRef);
         medias.push({ url, tipo: f.type.startsWith("video/") ? "video" : "image" });
       }
-      const docRef = await addDoc(collection(db, "forum", channel, "posts"), {
+      const docRef = await addDoc(collection(db, "forum", canalNovo, "posts"), {
         user:"Teresa (GO)", username:"admin", color:"#22d3ee",
         text:fPost, media: medias.find(m => m.tipo === "image")?.url || null, medias, time:nowFull(), ts:Date.now(),
         ...(fTarget !== "all" ? { target: fTarget } : {}),
@@ -228,7 +229,7 @@ export default function AdminMural({ only = null }) {
       if (fDestaque) await limparOutrosDestaques(docRef.id, fTarget);
       // Notificações (só para posts "para todos"; posts de teste não notificam).
       if (fPost.trim() && fTarget === "all") {
-        const ch = CHANNELS.find(c => c.id === channel);
+        const ch = grupo;
         const preview = fPost.trim().substring(0, 80);
         const label = ch?.label || channel;
         const texto = fPergunta
@@ -239,18 +240,18 @@ export default function AdminMural({ only = null }) {
           // Só dispara push, se selecionado (não vai para o feed: soPush=true).
           if (pushForumPost) await notificarTodos(
             ch?.adminOnly ? `📢 Novo aviso da Teresa no Início!` : `${ch?.icon || "🌐"} Teresa destacou um post de ${label} no Início!`,
-            channel, true, true);
+            canalNovo, true, true);
         } else if (notificarForum) {
-          await notificarTodos(texto, channel, pushForumPost);
+          await notificarTodos(texto, canalNovo, pushForumPost);
         }
       }
       // @menções → ação pendente (com push)
-      const chInfo = CHANNELS.find(c => c.id === channel);
+      const chInfo = grupo;
       await notificarMencoes({
         texto: fPost,
         autorUsername: "admin",
         autorNome: "Teresa",
-        canal: channel,
+        canal: canalNovo,
         canalLabel: chInfo?.label || channel,
         postId: docRef.id,
         // "avisar todos" já é a checkbox aqui em cima — não duplicar com @todos.
@@ -274,19 +275,19 @@ export default function AdminMural({ only = null }) {
       rcts[reactionId] = (rcts[reactionId] || 0) + 1;
       rBy[reactionId]  = [...users, "admin"];
     }
-    await updateDoc(doc(db, "forum", channel, "posts", pid), { reactions: rcts, reactedBy: rBy });
+    await updateDoc(docPost(pid), { reactions: rcts, reactedBy: rBy });
   }
 
   async function deleteForumPost(pid) {
     if (window.confirm("Apagar este post e todos os seus comentários?"))
-      await deleteDoc(doc(db, "forum", channel, "posts", pid));
+      await deleteDoc(docPost(pid));
   }
 
   // Editar o texto de um post (usado para os posts do próprio admin).
   const [editandoPost, setEditandoPost] = useState(null);
   const [editPostText, setEditPostText] = useState("");
   async function guardarEdicaoPost(pid) {
-    await updateDoc(doc(db, "forum", channel, "posts", pid), { text: editPostText.trim(), editado: true });
+    await updateDoc(docPost(pid), { text: editPostText.trim(), editado: true });
     setEditandoPost(null);
   }
 
@@ -294,16 +295,16 @@ export default function AdminMural({ only = null }) {
     if (!replyTxt.trim()) return;
     const cur = posts.find(p => p.id === pid);
     if (!cur) return;
-    await updateDoc(doc(db, "forum", channel, "posts", pid), {
+    await updateDoc(docPost(pid), {
       replies:[...cur.replies, { id:"R_"+Date.now(), user:"Teresa (GO)", username:"admin", color:"#22d3ee", text:replyTxt, time:nowFull() }]
     });
     // Avisar o autor (se for jovem) que a Teresa respondeu — com push.
     if (cur.username && cur.username !== "admin" && cur.username !== "demo" && ALLOWED_USERNAMES.includes(cur.username)) {
-      const ch = CHANNELS.find(c => c.id === channel);
+      const ch = grupo;
       await addDoc(collection(db, "notifications", cur.username, "items"), {
         from: "admin",
         text: `🔔 Teresa respondeu à tua partilha em ${ch?.label || channel}`,
-        date: nowFull(), read: false, ts: Date.now(), canal: channel, push: true,
+        date: nowFull(), read: false, ts: Date.now(), canal: cur.canal, push: true,
       });
     }
     // @menções dentro da resposta da Teresa (o autor do post já foi avisado).
@@ -311,8 +312,8 @@ export default function AdminMural({ only = null }) {
       texto: replyTxt,
       autorUsername: "admin",
       autorNome: "Teresa",
-      canal: channel,
-      canalLabel: (CHANNELS.find(c => c.id === channel) || {}).label || channel,
+      canal: cur.canal,
+      canalLabel: (grupo || {}).label || channel,
       postId: pid,
       emComentario: true,
       excluir: [cur.username],
@@ -350,7 +351,7 @@ export default function AdminMural({ only = null }) {
         likedBy: liked ? (r.likedBy || []).filter(u => u !== "admin") : [...(r.likedBy || []), "admin"],
       };
     });
-    await updateDoc(doc(db, "forum", channel, "posts", pid), { replies: updReplies });
+    await updateDoc(docPost(pid), { replies: updReplies });
   }
 
   function responderAReply(pid, replyUser) {
@@ -362,7 +363,7 @@ export default function AdminMural({ only = null }) {
     if (!window.confirm("Apagar este comentário?")) return;
     const cur = posts.find(p => p.id === pid);
     if (!cur) return;
-    await updateDoc(doc(db, "forum", channel, "posts", pid), {
+    await updateDoc(docPost(pid), {
       replies: cur.replies.filter(r => r.id ? r.id !== rp.id : r !== rp)
     });
   }
@@ -432,7 +433,7 @@ export default function AdminMural({ only = null }) {
     } catch(e) { aviso("Erro: " + e.message); }
   }
 
-  const activeChannelInfo = CHANNELS.find(c => c.id === channel);
+  const activeChannelInfo = grupo;
 
   return (
     <div>
@@ -454,7 +455,7 @@ export default function AdminMural({ only = null }) {
         <>
           {/* CANAIS */}
           <div style={{ display:"flex", gap:6, marginBottom:12, overflowX:"auto", paddingBottom:6 }}>
-            {CHANNELS.map(ch => {
+            {GRUPOS_FORUM.map(ch => {
               const isA = channel === ch.id;
               return (
                 <button key={ch.id} onClick={() => setChannel(ch.id)} style={{
@@ -600,12 +601,12 @@ export default function AdminMural({ only = null }) {
               construirPayload={() => {
                 if (!fPost.trim()) { aviso("Escreve algo para publicar."); return null; }
                 if (mediaFiles.length) { aviso("Agendar posts com foto/vídeo ainda não é suportado. Publica já, ou agenda sem anexos."); return null; }
-                return { canal: channel, texto: fPost.trim(), push: pushForumPost,
+                return { canal: canalNovo, texto: fPost.trim(), push: pushForumPost,
                   ...(fDestaque ? { destaque: true } : {}),
                   ...(fTarget !== "all" ? { target: fTarget } : {}),
                   ...(fPergunta ? { pergunta: true, ocultarAteResponder: fOcultar, formatos: fFormatos.length ? fFormatos : ["texto"] } : {}) };
               }}
-              rotuloItem={p => `${p.destaque ? "📌 " : ""}${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}#${p.canal}: ${p.texto}`}
+              rotuloItem={p => `${p.destaque ? "📌 " : ""}${p.pergunta ? "❓ " : ""}${p.target ? "🧪 " : ""}${grupoForum(p.canal)?.label || p.canal}: ${p.texto}`}
               validarConteudo={p => {
                 if ((p.texto || "").trim()) return true;
                 aviso("Escreve algo para publicar."); return false;
@@ -620,9 +621,9 @@ export default function AdminMural({ only = null }) {
                       style={{ ...INP, width:"100%", resize:"vertical", marginBottom:8, fontSize:13 }} />
                     <label style={linha}>
                       <span style={{ fontWeight:800, flexShrink:0 }}>Canal:</span>
-                      <select value={d.canal} onChange={e => up({ canal: e.target.value })}
+                      <select value={grupoForum(d.canal)?.publica || d.canal} onChange={e => up({ canal: e.target.value })}
                         style={{ flex:1, minWidth:0, padding:"8px 12px", borderRadius:12, background:"#0b1e38", color:"white", border:"1px solid rgba(255,255,255,0.1)", fontSize:12 }}>
-                        {CHANNELS.map(ch => <option key={ch.id} value={ch.id}>{ch.icon} {ch.label}</option>)}
+                        {GRUPOS_FORUM.map(ch => <option key={ch.id} value={ch.publica}>{ch.icon} {ch.label}</option>)}
                       </select>
                     </label>
                     <label style={linha}>
@@ -679,7 +680,7 @@ export default function AdminMural({ only = null }) {
                 🧹 Limpar notificações de anúncios antigas (da lista de todos os jovens)
               </button>
             )}
-            {channel === "monitor" && (
+            {channel === "trabalho" && (
               <button onClick={importarBackstage} style={{
                 marginTop:10, width:"100%", padding:"9px",
                 background:"rgba(50,199,255,0.08)", border:"1px dashed rgba(50,199,255,0.4)",
@@ -706,7 +707,7 @@ export default function AdminMural({ only = null }) {
                     </span>
                     <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
                       {p.pergunta && (
-                        <button onClick={() => updateDoc(doc(db, "forum", channel, "posts", p.id), { fechada: !p.fechada })}
+                        <button onClick={() => updateDoc(docPost(p.id), { fechada: !p.fechada })}
                           title={p.fechada ? "Não aparece nas pendências do Início — clica para voltar a aparecer" : "Tirar do Início: deixa de aparecer nas pendências deles. A pergunta fica no fórum e continuam a poder responder."}
                           style={{ fontSize:10, fontWeight:800, cursor:"pointer", borderRadius:8, padding:"3px 8px",
                             border: p.fechada ? "1px solid #f43f5e" : "1px solid rgba(255,255,255,0.15)",
@@ -750,7 +751,7 @@ export default function AdminMural({ only = null }) {
                     <div style={{ fontSize:10, fontWeight:800, color:"#fbbf24", marginTop:6 }}>🧪 Teste — só a {JEEP_LIST.find(j => j.username === p.target)?.name || p.target} vê</div>
                   )}
                   {p.pergunta && (
-                    <ForumPergunta post={p} canal={channel} forumCollection="forum"
+                    <ForumPergunta post={p} canal={p.canal} forumCollection="forum"
                       user={{ username:"admin", realName:"Teresa (GO)", color:"#22d3ee" }} />
                   )}
 
@@ -805,11 +806,11 @@ export default function AdminMural({ only = null }) {
                       </span>
                     )}
                     <span onClick={async () => {
-                      const ch = CHANNELS.find(c => c.id === channel);
+                      const ch = grupo;
                       const label = ch?.label || channel;
                       const preview = (p.text||"").trim().substring(0, 80);
                       const nome = p.username === "admin" ? "Teresa (GO)" : (p.user || p.username);
-                      await notificarTodos(`${ch?.icon || "🌐"} ${nome} publicou em ${label}${preview ? `: "${preview}${p.text.length > 80 ? "…" : ""}"` : ""}`, channel, true);
+                      await notificarTodos(`${ch?.icon || "🌐"} ${nome} publicou em ${label}${preview ? `: "${preview}${p.text.length > 80 ? "…" : ""}"` : ""}`, p.canal, true);
                       aviso("Notificação enviada a todos (com push)! ✅");
                     }} style={{ fontSize:12, color:CYN, cursor:"pointer", fontWeight:700 }}>🔔 Notificar</span>
                     {(p.username === "admin" || p.user === "Teresa (GO)") && editandoPost !== p.id && (

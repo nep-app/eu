@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { doc, updateDoc, deleteDoc, addDoc, collection, increment, arrayUnion } from "firebase/firestore";
 import { db, notifyAdmin } from "../../firebase.js";
 import { CARD, CYN, INP, TXT_MUT, PRP, Linkify } from "../../theme.jsx";
-import { nowFull, FORUM_REACTIONS, ALL_MEDALS, JEEP_LIST, CHANNELS } from "../../data.js";
+import { nowFull, FORUM_REACTIONS, ALL_MEDALS, JEEP_LIST, grupoForum } from "../../data.js";
 import { notificarMencoes, detetarMencao, inserirMencao, candidatosMencao } from "../../forumMencoes.js";
 import MencaoLista from "./MencaoLista.jsx";
 import ForumPergunta from "./ForumPergunta.jsx";
@@ -58,8 +58,8 @@ export default function ForumPost({ post, user, canalAtivo, forumCollection = "f
         tipo: tipo === "like" ? "FORUM_REACAO" : "FORUM_COMENTARIO",
         jovem: user.username,
         texto: tipo === "like"
-          ? `${user.realName} reagiu ao teu post em #${canalAtivo}`
-          : `${user.realName} comentou o teu post em #${canalAtivo}`,
+          ? `${user.realName} reagiu ao teu post em ${grupoForum(canalAtivo)?.label || canalAtivo}`
+          : `${user.realName} comentou o teu post em ${grupoForum(canalAtivo)?.label || canalAtivo}`,
         ts: Date.now(), lida: false
       });
     } else {
@@ -130,7 +130,7 @@ export default function ForumPost({ post, user, canalAtivo, forumCollection = "f
       autorUsername: user.username,
       autorNome: user.realName,
       canal: canalAtivo,
-      canalLabel: (CHANNELS.find(c => c.id === canalAtivo) || {}).label || canalAtivo,
+      canalLabel: grupoForum(canalAtivo)?.label || canalAtivo,
       postId: post.id,
       emComentario: true,
       excluir: [post.username],

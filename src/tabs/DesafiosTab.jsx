@@ -1,13 +1,12 @@
-import React, { useContext } from 'react';
-import { SubTabs, CARD, CYN } from "../theme.jsx";
-import { ThemeCtx } from "../JovensApp.jsx";
+import React from 'react';
+import { CARD, CYN } from "../theme.jsx";
 
 import PerguntaSemanal from './desafios/PerguntaSemanal.jsx';
 import AutoAvaliacao   from './desafios/AutoAvaliacao.jsx';
 import Satisfacao      from './desafios/Satisfacao.jsx';
 import QuizCenarios    from './desafios/QuizCenarios.jsx';
 
-function LockedFeature({ label, light }) {
+function LockedFeature({ label }) {
   return (
     <div style={{ ...CARD, textAlign:"center", padding:"48px 20px", marginTop:16 }}>
       <div style={{ fontSize:48, marginBottom:12 }}>🔐</div>
@@ -19,38 +18,27 @@ function LockedFeature({ label, light }) {
   );
 }
 
-export default function DesafiosTab({ user, data, subTab = "pergunta", setSubTab, features = {} }) {
-  const light = useContext(ThemeCtx);
-  // A Pergunta da Semana passou para as perguntas do fórum. Com o interruptor
-  // desligado (⚙️ Geral), o separador desaparece de vez em vez de ficar com
-  // cadeado — não é uma coisa por lançar, é uma coisa que acabou. Nada se
-  // apaga: respostas, arquivo, XP e relatórios ficam na mesma.
-  const temPergunta = !!features.perguntaSemanal;
-  const activo = (!temPergunta && subTab === "pergunta") ? "auto" : subTab;
+const ECRAS = {
+  pergunta: { titulo:"💬 Pergunta da Semana",       feature:"perguntaSemanal", Ecra:PerguntaSemanal },
+  auto:     { titulo:"📊 Autoavaliação",            feature:"autoAvaliacao",   Ecra:AutoAvaliacao },
+  satisf:   { titulo:"😊 Avaliação de Satisfação",  feature:"satisfacao",      Ecra:Satisfacao },
+  quiz:     { titulo:"🧠 Dilema",                   feature:null,              Ecra:QuizCenarios },
+};
+
+// Um ecrã de cada vez, aberto a partir das Ações Pendentes do Início. Já não
+// tem separador na barra: o que já foi respondido revê-se no Perfil > Respostas.
+export default function DesafiosTab({ user, data, subTab = "auto", onVoltar, features = {} }) {
+  const { titulo, feature, Ecra } = ECRAS[subTab] || ECRAS.auto;
   return (
     <div style={{ padding: "18px 16px" }}>
-      <SubTabs
-        options={[
-          ...(temPergunta ? [["pergunta","💬 Pergunta"]] : []),
-          ["auto","📊 Auto"],
-          ["satisf","😊 Satis."],
-          ["quiz","🎯 Quiz"]
-        ]}
-        active={activo} onChange={setSubTab} color={CYN}
-      />
-
-      {activo === "pergunta" && temPergunta && <PerguntaSemanal user={user} data={data} />}
-      {activo === "auto" && (
-        features.autoAvaliacao
-          ? <AutoAvaliacao user={user} data={data} />
-          : <LockedFeature label="Autoavaliação" light={light} />
-      )}
-      {activo === "satisf" && (
-        features.satisfacao
-          ? <Satisfacao user={user} data={data} />
-          : <LockedFeature label="Avaliação de Satisfação" light={light} />
-      )}
-      {activo === "quiz" && <QuizCenarios user={user} data={data} />}
+      <button onClick={onVoltar} style={{
+        background:`${CYN}12`, border:`1px solid ${CYN}40`, color:CYN,
+        borderRadius:12, padding:"8px 14px", fontSize:12, fontWeight:800, cursor:"pointer", marginBottom:14,
+      }}>← Início</button>
+      <div style={{ fontSize:18, fontWeight:900, color:"var(--card-text, #fff)", marginBottom:14 }}>{titulo}</div>
+      {feature && !features[feature]
+        ? <LockedFeature label={titulo} />
+        : <Ecra user={user} data={data} />}
     </div>
   );
 }

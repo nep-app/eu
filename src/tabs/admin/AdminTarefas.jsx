@@ -6,7 +6,7 @@ import { JEEP_LIST, JEEP_ATIVOS, ALLOWED_USERNAMES, fmtDate, nowFull, TASK_TYPES
 import { aviso } from "../../aviso.jsx";
 
 export default function AdminTarefas() {
-  const [adminTodoUsr, setAdminTodoUsr] = useState("nilton");
+  const [adminTodoUsr, setAdminTodoUsr] = useState("");
   const [adminSuggTxt, setAdminSuggTxt] = useState("");
   const [adminSuggDue, setAdminSuggDue] = useState("");
   const [tipoTarefa,   setTipoTarefa]   = useState("geral");
@@ -66,6 +66,7 @@ export default function AdminTarefas() {
   }
 
   async function addAdminTodo() {
+    if (!adminTodoUsr) return aviso("Escolhe primeiro para quem é a tarefa.");
     if (!adminSuggTxt.trim()) return;
     const isForcar = modo === "forcar";
     const targetUsr = adminTodoUsr;

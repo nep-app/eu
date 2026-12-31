@@ -215,6 +215,59 @@ export const CHANNELS = [
   { id:"coffee",    icon:"☕", label:"Coffee Break",       desc:"A sala de convívio virtual! Um espaço livre de stress onde é literalmente proibido falar de trabalho. Partilha músicas, memes, séries e combinem coisas uns com os outros." },
 ];
 
+// O fórum MOSTRA 3 canais, mas os posts continuam guardados nos 5 de sempre
+// (forum/{canal}/posts): juntou-se só a vista, não se moveu nem apagou nada.
+// `publica` = o canal onde entram os posts novos de cada grupo.
+export const GRUPOS_FORUM = [
+  { id:"anuncios", icon:"📢", label:"Anúncios", canais:["anuncios"], publica:"anuncios", adminOnly:true,
+    desc:"Comunicações oficiais da Teresa: novidades, lembretes e informações importantes do programa EDUCA+" },
+  { id:"trabalho", icon:"💼", label:"Trabalho", canais:["csi","monitor"], publica:"csi",
+    desc:"Tudo o que é do terreno: as situações difíceis em que precisas de ajuda e as atividades que correram mesmo bem." },
+  { id:"convivio", icon:"☕", label:"Convívio", canais:["coffee","olx"], publica:"coffee",
+    desc:"Aqui não se fala de trabalho: músicas, memes, séries, planos, e também pedir, dar ou trocar coisas." },
+];
+// Aceita o id de um grupo ou de um canal antigo (as notificações antigas trazem este).
+export const grupoForum = id => GRUPOS_FORUM.find(g => g.id === id || g.canais.includes(id)) || null;
+
+// Roda da Vida e Raio-X: já foi feito desde que foi pedido? Antes de 31/12/2026
+// nada marcava rodaSaved/swotSaved como feitos, por isso, para trás, conta o que
+// ficou no histórico depois da data do pedido.
+export function rodaFeita(ud = {}) {
+  if (ud.rodaSaved === true) return true;
+  const pedida = ud.rodaSavedAskedAt || 0;
+  return (ud.history || []).some(h => (h.action || "").startsWith("Atualizou Roda da Vida") && (h.ts || 0) >= pedida);
+}
+const SWOT_CAMPOS = ["swotF", "swotFraq", "swotOp", "swotR"];
+export const raioXPreenchido = (piaData = {}) => SWOT_CAMPOS.some(k => piaData?.s3b?.[k]?.trim?.());
+export function raioXFeito(ud = {}) {
+  if (ud.swotSaved === true) return true;
+  const pedido = ud.swotSavedAskedAt || 0;
+  return (ud.piaHistorico || []).some(h => (h.ts || 0) >= pedido && raioXPreenchido(h.piaData));
+}
+
+// O que falta entregar a um jovem, pelas regras das Ações Pendentes do Início
+// (sem os dilemas e as perguntas do fórum, que vivem noutras coleções).
+export function emFalta(ud = {}, features = {}) {
+  const ligado = k => ud.featureOverrides?.[k] !== undefined ? ud.featureOverrides[k] : !!features[k];
+  const piaAberto = Object.values(ud.piaUnlocked || {}).some(v => v === true);
+  return [
+    ligado("autoAvaliacao") && !ud.autoSaved,
+    ligado("satisfacao") && !ud.sSaved,
+    ligado("perguntaSemanal") && !ud.answered,
+    piaAberto && !ud.piaSaved,
+    ligado("rodaVida") && ud.rodaSaved === false && !rodaFeita(ud),
+    ud.swotSaved === false && !raioXFeito(ud),
+  ].flatMap((falta, i) => falta ? [EM_FALTA_TIPOS[i]] : []);
+}
+export const EM_FALTA_TIPOS = [
+  { id:"auto",     nome:"📊 Autoavaliação",      lembrete:"lembreteAuto" },
+  { id:"satisf",   nome:"😊 Satisfação",         lembrete:"lembreteSatisf" },
+  { id:"pergunta", nome:"💬 Pergunta da Semana", lembrete:"pergunta" },
+  { id:"pia",      nome:"🚀 PIA",                lembrete:"lembretePia" },
+  { id:"roda",     nome:"🌸 Roda da Vida",       lembrete:"lembreteRoda" },
+  { id:"swot",     nome:"🔍 Raio-X",             lembrete:"lembreteSwot" },
+];
+
 export const SURVEY_CATS = [
   { id:"ludoteca", icon:"🏢", label:"A tua Ludoteca",   q:"Como te sentes no teu local de trabalho?",                chips:["Boa equipa 🤝","Aprendo muito 📚","Sinto-me útil 💡","Boa energia ✨","Difícil integração 😓","Pouco apoio ⚡","Rotina chata 😐"] },
   { id:"teresa",   icon:"📞", label:"Apoio da Câmara",  q:"Sentes que a Teresa tem estado presente quando precisas?", chips:["Disponível quando preciso ✓","Reuniões úteis 🗓️","Bom acompanhamento 👍","Sinto-me apoiado/a 🤗","Difícil de contactar 📵","Preciso de mais apoio"] },

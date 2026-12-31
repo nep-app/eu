@@ -8,6 +8,7 @@ import {
 } from "../data.js";
 import { aviso } from "../aviso.jsx";
 import { temaClaro } from "../temaClaro.js";
+import MinhasRespostas from "./perfil/MinhasRespostas.jsx";
 
 const DEF_CAP2 = { text:"", locked:false, revealed:false, lockedDate:"" };
 
@@ -153,7 +154,7 @@ export default function PerfilTab({ user, data, features = {} }) {
       )}
 
       <SubTabs
-        options={[["hist","📜 Hist."],["info","ℹ️ Info"],["config","⚙️ Config"]]}
+        options={[["hist","📜 Hist."],["respostas","📝 Respostas"],["info","ℹ️ Info"],["config","⚙️ Config"]]}
         active={subTab} onChange={setSubTab} color={PNK}
         inactiveColor={TXT_MUT}
       />
@@ -192,6 +193,9 @@ export default function PerfilTab({ user, data, features = {} }) {
         );
       })()}
 
+      {/* ── AS MINHAS RESPOSTAS ── */}
+      {subTab === "respostas" && <MinhasRespostas data={data} />}
+
       {/* ── INFO ── */}
       {subTab === "info" && (
         <div style={thm.card}>
@@ -201,12 +205,13 @@ export default function PerfilTab({ user, data, features = {} }) {
           </div>
           {[
             { icon:"🏠", title:"Início", desc:"O teu painel principal. Aqui tens tudo de um relance: as Ações Pendentes (desafios que a Teresa lançou e ainda não completaste), as tuas tarefas, notificações recebidas, eventos próximos e muito mais." },
-            { icon:"🏆", title:"Desafios", desc:"A Teresa lança desafios ao longo do programa. Quando há algo novo aparece em Ações Pendentes:\n• Pergunta da Semana — uma reflexão pessoal\n• Autoavaliação — avalias as tuas competências\n• Satisfação — como está a correr o programa\n• Dilemas — situações para pensares e decidires" },
-            { icon:"🚀", title:"PIA + — Plano Individual e Recursos", desc:"O teu plano pessoal de desenvolvimento (PIA) e, na mesma aba, os teus Recursos. Usa as secções no topo:\n• PIA — o teu plano de ação\n• Atividades — os jogos do Arcade, a Roda da Vida e as Cápsulas do Tempo\n• Guias, Sites e Documentos — materiais úteis" },
-            { icon:"💬", title:"Fórum", desc:"Espaço de conversa com o grupo. Podes publicar em diferentes canais temáticos, reagir com emojis às mensagens dos outros e responder em thread. É o espaço coletivo do programa." },
+            { icon:"⚡", title:"Desafios", desc:"A Teresa lança desafios ao longo do programa. Não têm separador: quando há algo novo aparece no Início, em Ações Pendentes, e abre-se por lá. O que já respondeste está em Perfil › Respostas.\n\n• Pergunta da Semana — uma reflexão pessoal\n• Autoavaliação — avalias as tuas competências\n• Satisfação — como está a correr o programa\n• Dilemas — situações para pensares e decidires" },
+            { icon:"🚀", title:"PIA", desc:"Tudo o que é teu. Usa as secções no topo:\n• O meu plano — o teu Plano Individual de Ação\n• Roda da Vida — como estão as várias áreas da tua vida\n• Cápsulas — mensagens trancadas para o teu futuro" },
+            { icon:"📚", title:"Recursos", desc:"Materiais para usares: jogos, guias, sites e documentos." },
+            { icon:"💬", title:"Fórum", desc:"Espaço de conversa com o grupo. Tem três canais: Anúncios (só a Teresa publica), Trabalho e Convívio. Podes publicar, reagir com emojis às mensagens dos outros e responder em thread. É o espaço coletivo do programa." },
             { icon:"✅", title:"Tarefas", desc:'A tua lista pessoal. Crias as tuas próprias tarefas e podes marcar "Partilhar com a Teresa" para ela acompanhar. A Teresa também pode sugerir-te tarefas (aceitas ou recusas) ou adicioná-las diretamente à tua lista.' },
             { icon:"📅", title:"Eventos e Agenda", desc:"Podes criar os teus próprios eventos e escolher partilhá-los com a Teresa. Ela também pode agendar eventos no teu calendário diretamente, ou propor datas — nesse caso aparece em Ações Pendentes para tu aceitares ou recusares." },
-            { icon:"👤", title:"Perfil", desc:"Tem três sub-secções:\n• Histórico — registo de tudo o que fizeste e XP ganho\n• Info — este guia\n• Configurações — notificações push e exportação dos teus dados" },
+            { icon:"👤", title:"Perfil", desc:"Tem quatro sub-secções:\n• Histórico — registo de tudo o que fizeste e XP ganho\n• Respostas — as autoavaliações, os dilemas e as perguntas que já entregaste\n• Info — este guia\n• Configurações — notificações push e exportação dos teus dados" },
             { icon:"📱", title:"Falar com a Teresa", desc:"No Início, em baixo, podes enviar uma mensagem diretamente à Teresa — dúvidas, sugestões ou desabafos. Podes enviá-la de forma anónima se preferires. Ela pode também ser contactada por WhatsApp ou email." },
             { icon:"🔔", title:"Notificações", desc:"Quando a Teresa reage ou responde a algo que enviaste (resposta à tua pergunta, feedback ao PIA, etc.), recebes uma notificação no Início. Aparece também quando ela te propõe tarefas ou eventos." },
             { icon:"⭐", title:"Destaques da Semana", desc:"No Início aparece sempre uma caixa com os 3 jovens mais ativos da semana — determinados pelo XP ganho. A ordem em que aparecem é aleatória e muda a cada vez que abres a app. Só a Teresa sabe a classificação real. Ganhas XP ao completar desafios, tarefas, missões e outras ações." },

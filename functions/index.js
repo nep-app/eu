@@ -220,7 +220,7 @@ async function lancarPedido(payload) {
     roda:          "🌸 Nova Roda da Vida pedida!",
     swot:          "🔍 Raio-X do Projeto pedido!",
     pergunta:      "💬 Lembrete: Responde à Pergunta da Semana!",
-    lembreteQuiz:  "🧠 Lembrete: Tens um novo Dilema (Quiz) à tua espera nos Desafios!",
+    lembreteQuiz:  "🧠 Lembrete: Tens um novo Dilema (Quiz) à tua espera nas Ações Pendentes!",
     lembreteGeral: "📢 A Teresa tem um aviso para ti. Vai ver as novidades!",
   };
   // NOTA: "pergunta" NÃO está aqui de propósito — o lembrete da pergunta é só
@@ -235,10 +235,11 @@ async function lancarPedido(payload) {
   // Lembretes "só a quem falta" — não limpam nada e não quebram o anonimato:
   // a marca de quem entregou vive na ficha de cada um, não na resposta.
   const SO_A_QUEM_FALTA = {
-    lembreteAuto:   { campo: "autoSaved", tipo: "auto",   txt: "📊 Lembrete: ainda tens a Autoavaliação por fazer! Está nos Desafios." },
-    lembreteSatisf: { campo: "sSaved",    tipo: "satisf", txt: "😊 Lembrete: ainda tens a Avaliação de Satisfação por fazer! Está nos Desafios." },
+    lembreteAuto:   { campo: "autoSaved", tipo: "auto",   txt: "📊 Lembrete: ainda tens a Autoavaliação por fazer! Está nas Ações Pendentes." },
+    lembreteSatisf: { campo: "sSaved",    tipo: "satisf", txt: "😊 Lembrete: ainda tens a Avaliação de Satisfação por fazer! Está nas Ações Pendentes." },
     lembretePia:    { campo: "piaSaved",  tipo: "pia",    txt: "📋 Lembrete: ainda tens o PIA por atualizar!" },
-    lembreteRoda:   { campo: "rodaSaved", tipo: "roda",   txt: "🌸 Lembrete: ainda tens a Roda da Vida por fazer! Está no Perfil." },
+    lembreteRoda:   { campo: "rodaSaved", tipo: "roda",   txt: "🌸 Lembrete: ainda tens a Roda da Vida por fazer! Está no separador PIA." },
+    lembreteSwot:   { campo: "swotSaved", tipo: "pia",    txt: "🔍 Lembrete: ainda tens o Raio-X do Projeto por fazer! Está no separador PIA." },
   };
   const lembrete = SO_A_QUEM_FALTA[launchType];
   if (lembrete) {
@@ -246,7 +247,14 @@ async function lancarPedido(payload) {
     if (prazo) txt += ` ⏰ Prazo: ${fmtPrazo(prazo)}`;
     await Promise.all(targets.map(async u => {
       const snap = await db.collection("userData").doc(u).get();
-      if (snap.exists && snap.data()[lembrete.campo]) return;
+      const ud = snap.exists ? snap.data() : {};
+      if (ud[lembrete.campo]) return;
+      // Rodas feitas antes de a app marcar rodaSaved: vale o histórico (rodaFeita em data.js).
+      if (launchType === "lembreteRoda" && (ud.history || []).some(h =>
+        (h.action || "").startsWith("Atualizou Roda da Vida") && (h.ts || 0) >= (ud.rodaSavedAskedAt || 0))) return;
+      if (launchType === "lembreteSwot" && (ud.piaHistorico || []).some(h =>
+        (h.ts || 0) >= (ud.swotSavedAskedAt || 0)
+        && ["swotF", "swotFraq", "swotOp", "swotR"].some(k => ((((h.piaData || {}).s3b) || {})[k] || "").trim()))) return;
       await db.collection("notifications").doc(u).collection("items").add({
         from: "teresa", text: txt, date: fmtFull(agora), read: false, ts: Date.now(), push: !!push,
         tipo: lembrete.tipo, ...(prazo ? { prazo } : {}),
@@ -288,6 +296,8 @@ async function lancarPedido(payload) {
       await db.collection("userData").doc(u).set({
         [FIELD[launchType]]: false, [FIELD[launchType] + "AskedAt"]: Date.now(),
         ...(prazo ? { [FIELD[launchType] + "Prazo"]: prazo } : {}),
+        // Pedir o Raio-X abre-o no PIA: sem isto o jovem encontrava-o fechado.
+        ...(launchType === "swot" ? { piaUnlocked: { s3b: true } } : {}),
       }, { merge: true });
     }
     await db.collection("notifications").doc(u).collection("items").add({
@@ -329,7 +339,11 @@ async function publicarForum(payload) {
   // Só 1 destaque por canal (um post de teste só substitui outro de teste).
   if (destaque) {
     const antigos = await posts.where("destaque", "==", true).get();
-    await Promise.all(antigos.docs
+    // A app mostra dois canais juntos (Trabalho, Convívio): o destaque é um só por grupo.
+    const parceiro = { csi: "monitor", monitor: "csi", coffee: "olx", olx: "coffee" }[canal];
+    const outros = parceiro
+      ? (await db.collection("forum").doc(parceiro).collection("posts").where("destaque", "==", true).get()).docs : [];
+    await Promise.all([...antigos.docs, ...outros]
       .filter(d => d.id !== novo.id && (d.data().target || "all") === (target || "all"))
       .map(d => d.ref.update({ destaque: false })));
   }
@@ -337,10 +351,11 @@ async function publicarForum(payload) {
   if (target) return;
   // Em destaque já aparece no Início: só serve para disparar a push (soPush).
   if (destaque && !push) return;
+  const nomeCanal = { anuncios: "Anúncios", csi: "Trabalho", monitor: "Trabalho", coffee: "Convívio", olx: "Convívio" }[canal] || canal;
   const preview = texto.substring(0, 80) + (texto.length > 80 ? "…" : "");
   await Promise.all(ALLOWED.filter(u => u !== "ricardo").map(u =>
     db.collection("notifications").doc(u).collection("items").add({
-      from: "teresa", text: pergunta ? `❓ Teresa fez uma pergunta em ${canal}: "${preview}" — vai responder!` : `🌐 Teresa publicou em ${canal}: "${preview}"`,
+      from: "teresa", text: pergunta ? `❓ Teresa fez uma pergunta em ${nomeCanal}: "${preview}" — vai responder!` : `🌐 Teresa publicou em ${nomeCanal}: "${preview}"`,
       date: fmtFull(agora), read: false, ts: Date.now(), canal, push: !!push,
       ...(destaque ? { soPush: true } : {}),
     })
