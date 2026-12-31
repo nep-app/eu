@@ -31,7 +31,7 @@ function fmtPrazo(s) {
 }
 
 const NOTIF_LABELS = {
-  MENSAGEM:  (d) => ({ title: "💬 Nova mensagem",              body: `${d.jovem}: ${(d.texto||"").substring(0,80)}` }),
+  MENSAGEM:  (d) => ({ title: "💬 Nova mensagem",              body: `${d.anon ? "Anónimo" : d.jovem}: ${(d.texto||"").substring(0,80)}` }),
   PIA:       (d) => ({ title: "📋 PIA recebido",                body: `${d.jovem} enviou o Plano Individual de Ação` }),
   AJUDA_PIA: (d) => ({ title: `🆘 ${d.jovem} precisa de ajuda`, body: `"${(d.pergunta||"PIA").substring(0,80)}"` }),
   MISSAO:    (d) => ({ title: "🎯 Missão cumprida",             body: `${d.jovem}: ${(d.texto||"").substring(0,60)}${d.nota ? ` — "${(d.nota||"").substring(0,60)}"` : ""}` }),
@@ -79,7 +79,7 @@ exports.notificarAdmin = onDocumentCreated(
   { document: "adminNotificacoes/{docId}", region: "europe-west1" },
   async (event) => {
     const data = event.data.data();
-    logger.info("notificarAdmin: disparado", { tipo: data?.tipo, jovem: data?.jovem });
+    logger.info("notificarAdmin: disparado", { tipo: data?.tipo, jovem: data?.anon ? "anonimo" : data?.jovem });
     if (!data) return;
 
     const targets = ["teresa", "admin"];

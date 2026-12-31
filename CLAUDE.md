@@ -75,10 +75,11 @@ src/
     perfil/MinhasRespostas.jsx  # O jovem revê o que já respondeu
     PerfilTab.jsx      # Perfil, Roda da Vida, medalhas, ativar push
     home/
-      HomeTodo.jsx     # Ações pendentes, notificações, tarefas
-      HomeAgenda.jsx   # Agenda/eventos
-      HomeVotacoes.jsx # Votações
-      HomeExtras.jsx   # Extras
+      HomeTodo.jsx      # «Para fazer»: cartões de missões e votações (abrem no sítio) + Ações Pendentes
+      HomeMissoes.jsx, HomeVotacoes.jsx   # O que abre dentro desses cartões
+      HomeAgenda.jsx    # Agenda; leva dentro HomePropostas (por responder) e HomeLista (tarefas)
+      HomeNovidades.jsx # Notificações (3 à vista) e destaques da semana
+      HomeMensagem.jsx  # Botão «Falar com a Teresa (pode ser anónimo)»
     desafios/
       PerguntaSemanal.jsx  # Pergunta da semana (texto/3 palavras/rating/media)
       AutoAvaliacao.jsx    # Autoavaliação por dimensões
@@ -119,8 +120,10 @@ functions/
 **App dos jovens** — navegação por 5 tabs (barra inferior):
 `🏠 Início` · `🌐 Fórum` · `🚀 PIA` · `📚 Recursos` · `👤 Perfil`.
 
-- **Início** — Ações Pendentes, Notificações, A minha lista (tarefas),
-  Agenda, Votações.
+- **Início** — três blocos: Para fazer, Agenda e lista, Novidades; por cima, os
+  avisos em destaque; no fim, o botão para falar com a Teresa.
+  **Mensagens anónimas:** o nome nunca pode chegar ao alerta, ao push nem à linha do
+  tempo do Dossier (`jovem: "anonimo"`, histórico `private: true`).
 - **Desafios** — já não é separador: Pergunta da Semana, Autoavaliação (uma pergunta
   por ecrã), Satisfação e Dilemas abrem a partir das Ações Pendentes.
 - **Fórum** — 3 canais à vista: Anúncios, Trabalho e Convívio (`GRUPOS_FORUM` em

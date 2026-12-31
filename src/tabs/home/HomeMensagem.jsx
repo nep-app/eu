@@ -28,13 +28,14 @@ export default function HomeMensagem({ user, data }) {
       });
       await notifyAdmin({
         tipo: "MENSAGEM", anon: mensagemAnonima,
-        jovem: user.username,
+        // Anónima: o alerta da Teresa (e o push) nunca leva o nome.
+        jovem: mensagemAnonima ? "anonimo" : user.username,
         texto: mensagemTexto.substring(0, 60),
         ts, lida: false
       });
     }
 
-    const newHistory = [...(data.history || []), { date:nowFull(), action:"Enviou uma mensagem", ts, xp:5 }];
+    const newHistory = [...(data.history || []), { date:nowFull(), action:"Enviou uma mensagem", ts, xp:5, ...(mensagemAnonima ? { private:true } : {}) }];
     await setDoc(doc(db, "userData", user.username), { history:newHistory, weekXp:(uData.weekXp||0)+5 }, { merge:true });
     setMensagemTexto(""); setMensagemEnviadaSucesso(true);
     setTimeout(() => setMensagemEnviadaSucesso(false), 3000);
@@ -44,7 +45,7 @@ export default function HomeMensagem({ user, data }) {
     <button onClick={() => setAberto(true)} style={{
       width:"100%", padding:"15px", borderRadius:18, cursor:"pointer", fontSize:14, fontWeight:800,
       background:"#2d3a6f", border:"none", color:"#ffffff",
-    }}>💬 Falar com a Teresa</button>
+    }}>💬 Falar com a Teresa <span style={{ fontWeight:600 }}>(pode ser anónimo)</span></button>
   );
 
   return (
@@ -91,7 +92,7 @@ export default function HomeMensagem({ user, data }) {
               <div style={{ width:18, height:18, borderRadius:5, flexShrink:0, border: mensagemAnonima ? `2px solid ${PNK}` : "2px solid #64748b", background: mensagemAnonima ? PNK : "transparent", display:"flex", alignItems:"center", justifyContent:"center", transition:"all 0.15s" }}>
                 {mensagemAnonima && <span style={{ color:"#fff", fontSize:11, fontWeight:900, lineHeight:1 }}>✓</span>}
               </div>
-              Anónimo
+              Enviar anónimo, sem o meu nome
             </label>
             <button onClick={enviarMensagem} disabled={destinatarios.length === 0} style={{
               background: destinatarios.length === 0 ? "rgba(255,255,255,0.05)" : PNK,
@@ -100,6 +101,9 @@ export default function HomeMensagem({ user, data }) {
               borderRadius:12, fontWeight:900, cursor: destinatarios.length === 0 ? "default" : "pointer", fontSize:12, letterSpacing:0.8 }}>
               ENVIAR
             </button>
+          </div>
+          <div style={{ fontSize:11, color:"#2d3a6f", lineHeight:1.5, marginTop:10 }}>
+            {mensagemAnonima ? "A Teresa não vê quem escreveu, mas pode responder-te na mesma." : "Só a mensagem aqui na app pode ser anónima: no WhatsApp e no email vê-se quem és."}
           </div>
         </>
       )}

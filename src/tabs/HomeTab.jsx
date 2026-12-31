@@ -4,6 +4,7 @@ import { db } from "../firebase.js";
 import { MTHS, CHANNELS } from "../data.js";
 import HomeTodo from './home/HomeTodo.jsx';
 import HomeAgenda from './home/HomeAgenda.jsx';
+import HomePropostas, { propostasDe } from './home/HomePropostas.jsx';
 import HomeLista from './home/HomeLista.jsx';
 import HomeNovidades from './home/HomeNovidades.jsx';
 import HomeMensagem from './home/HomeMensagem.jsx';
@@ -37,14 +38,18 @@ function parseDateStr(str) {
   return 0;
 }
 
-const Titulo = ({ children }) => (
-  <div style={{ fontSize:18, fontWeight:900, color:"#12162b", letterSpacing:-0.3, margin:"6px 2px 12px" }}>{children}</div>
+const Titulo = ({ children, extra }) => (
+  <div style={{ fontSize:18, fontWeight:900, color:"#12162b", letterSpacing:-0.3, margin:"6px 2px 12px", display:"flex", alignItems:"center", gap:10 }}>
+    {children}
+    {extra && <span style={{ fontSize:11, fontWeight:800, letterSpacing:0, color:"#ffffff", background:"#0d5056", borderRadius:20, padding:"4px 11px" }}>{extra}</span>}
+  </div>
 );
 
 // Três blocos: o que há para fazer, a agenda e as novidades. Os avisos em
 // destaque ficam por cima de tudo.
 export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForumCanal, setPiaAtividade, setRecursoAlvo, previewMode }) {
   const agendaRef = useRef(null);
+  const porResponder = propostasDe(user, data).total;
   // Na conta demo escondemos as notificações do fórum (são mais privadas).
   const isDemo = user?.isDemo || user?.username === "demo";
   const isForumN = (n) => !!n.canal || n.mencao || CHANNELS.some(ch => n.text?.startsWith(ch.icon))
@@ -88,8 +93,8 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
         mencaoNotifs={mencaoNotifs}
       />
 
-      <div ref={agendaRef}><Titulo>Agenda</Titulo></div>
-      <HomeAgenda user={user} data={data}><HomeLista user={user} data={data} /></HomeAgenda>
+      <div ref={agendaRef}><Titulo extra={porResponder > 0 ? `${porResponder} por responder` : null}>Agenda e lista</Titulo></div>
+      <HomeAgenda user={user} data={data} topo={<HomePropostas user={user} data={data} />}><HomeLista user={user} data={data} /></HomeAgenda>
 
       <Titulo>Novidades</Titulo>
       <HomeNovidades
