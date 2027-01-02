@@ -124,7 +124,8 @@ functions/
 - **Início** — três blocos: Para fazer, Agenda e lista, Novidades; por cima, os
   avisos em destaque e, a quem trancou a cápsula de fim de ano, o cartão de que já
   abriu (`HomeCapsula`); no fim, o botão para falar com a Teresa. Uma pergunta que
-  esteja num aviso não se repete em Para fazer; se a dispensarem, volta para lá.
+  esteja num aviso não se repete em Para fazer, e das outras só aparece lá uma de
+  cada vez, a mais recente por responder.
   **Mensagens anónimas:** o nome nunca pode chegar ao alerta, ao push nem à linha do
   tempo do Dossier (`jovem: "anonimo"`, histórico `private: true`).
 - **Desafios** — já não é separador: Pergunta da Semana, Autoavaliação (uma pergunta

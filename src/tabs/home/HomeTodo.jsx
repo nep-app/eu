@@ -79,11 +79,11 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   const soRaioX = raioXPedido && Object.keys(piaUnlocked).every(k => k === "s3b" || !piaUnlocked[k]);
   if (temPiaAberto && !uData.piaSaved && !soRaioX) acoesPendentes.push({ status:"pending", icon:"🚀", title:"Plano Individual (PIA)", sub:"Desenha o teu projeto", prazo:uData.piaSavedPrazo, ts:uData.piaSavedAskedAt||0, go:() => abrirPia(null) });
   if (temQuizPendente) acoesPendentes.push({ status:"pending", icon:"🧠", title:"Dilema Pendente", sub:"Tens um novo quiz para resolver", ts:quizPendenteTs, go:() => { setDesafiosSubTab("quiz"); setTab("desafios"); } });
-  // Uma linha por pergunta do fórum ainda por responder. Carregar leva ao
-  // canal certo do Fórum, onde a pergunta está.
-  // As que estão nos avisos do topo não se repetem aqui.
+  // Uma pergunta do fórum de cada vez: a mais recente por responder, sem contar
+  // com as que já estão nos avisos do topo. Respondida essa, aparece a seguinte.
+  // Carregar leva ao canal certo do Fórum, onde a pergunta está.
   const perguntasNoAviso = perguntasForum.filter(p => nosAvisos.includes(p.id)).length;
-  perguntasForum.filter(p => !nosAvisos.includes(p.id)).forEach(p => {
+  perguntasForum.filter(p => !nosAvisos.includes(p.id)).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 1).forEach(p => {
     const ch = grupoForum(p.canal);
     acoesPendentes.push({
       status: "urgent", icon: "❓",
