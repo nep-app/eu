@@ -79,6 +79,7 @@ src/
       HomeMissoes.jsx, HomeVotacoes.jsx   # O que abre dentro desses cartões
       HomeAgenda.jsx    # Agenda; leva dentro HomePropostas (por responder) e HomeLista (tarefas)
       HomeNovidades.jsx # Notificações (3 à vista) e destaques da semana
+      HomeCapsula.jsx   # Cartão «a tua cápsula de fim de ano já abriu»
       HomeMensagem.jsx  # Botão «Falar com a Teresa (pode ser anónimo)»
     desafios/
       PerguntaSemanal.jsx  # Pergunta da semana (texto/3 palavras/rating/media)
@@ -121,7 +122,9 @@ functions/
 `🏠 Início` · `🌐 Fórum` · `🚀 PIA` · `📚 Recursos` · `👤 Perfil`.
 
 - **Início** — três blocos: Para fazer, Agenda e lista, Novidades; por cima, os
-  avisos em destaque; no fim, o botão para falar com a Teresa.
+  avisos em destaque e, a quem trancou a cápsula de fim de ano, o cartão de que já
+  abriu (`HomeCapsula`); no fim, o botão para falar com a Teresa. Uma pergunta que
+  esteja num aviso não se repete em Para fazer; se a dispensarem, volta para lá.
   **Mensagens anónimas:** o nome nunca pode chegar ao alerta, ao push nem à linha do
   tempo do Dossier (`jovem: "anonimo"`, histórico `private: true`).
 - **Desafios** — já não é separador: Pergunta da Semana, Autoavaliação (uma pergunta

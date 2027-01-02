@@ -15,7 +15,7 @@ const MAX_CURTO = 140; // até aqui (e sem média) mostra-se logo o texto todo
 const ehComprido = a =>
   !!a.media || (a.medias || []).length > 0 || (a.text || "").length > MAX_CURTO || (a.text || "").split("\n").length > 3;
 
-export default function HomeAvisos({ user, setTab, setForumCanal, previewMode }) {
+export default function HomeAvisos({ user, setTab, setForumCanal, previewMode, onVisiveis }) {
   const [porCanal, setPorCanal] = useState({}); // { canalId: [posts em destaque] }
   const chave = "avisosDispensados_" + (user?.username || "x");
   const [dispensados, setDispensados] = useState(() => {
@@ -59,6 +59,10 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
     .filter(a => !a.target || a.target === "all" || a.target === meu)
     .filter(a => !dispensados.includes(a.id))[0] // só o mais recente de cada canal
   ).filter(Boolean);
+  // O «Para fazer» não repete uma pergunta que já esteja aqui. Ao dispensá-la no ✕,
+  // volta a aparecer lá, para não se perder por responder.
+  const ids = visiveis.map(a => a.id).join("|");
+  useEffect(() => { onVisiveis && onVisiveis(ids ? ids.split("|") : []); }, [ids]);
   if (visiveis.length === 0) return null;
 
   // Tema claro precisa de texto escuro.
@@ -145,7 +149,7 @@ export default function HomeAvisos({ user, setTab, setForumCanal, previewMode })
               <button onClick={() => irAoForum(a.canal)} style={{
                 background: c.btnBg, border: c.btnBorder, color: c.btnText,
                 borderRadius: 20, padding: "5px 14px", fontSize: 11, fontWeight: 900, cursor: "pointer" }}>
-                Ver no fórum →
+                {a.pergunta && !a.fechada && !(a.respostas || {})[meu] ? "Responder →" : "Ver no fórum →"}
               </button>
             </div>
           </div>

@@ -3,21 +3,11 @@ import { doc, setDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { db, storage } from "../firebase.js";
 import { CARD, SL, INP, PNK, Btn } from "../theme.jsx";
-import { nowFull, DEF_CAP } from "../data.js";
+import { nowFull, DEF_CAP, capsulaAbriu } from "../data.js";
 import { aviso } from "../aviso.jsx";
 import { temaClaro } from "../temaClaro.js";
 
 const DEF_CAP2 = { text:"", locked:false, revealed:false, lockedDate:"" };
-
-// A Cápsula de Meio-Caminho guarda a data de abertura como "dd/mm/aaaa"
-// (ex.: "31/12/2026"). A partir das 00:00 desse dia abre sozinha para o jovem;
-// antes não era aberta por ninguém e o jovem ficava a ver "selada" para sempre.
-function jaAbriu(lockedDate, agora = new Date()) {
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((lockedDate || "").trim());
-  if (!m) return false;
-  const abre = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 0, 0, 0, 0);
-  return agora.getTime() >= abre.getTime();
-}
 
 // Cápsulas do Tempo — extraídas do Perfil. Lê/escreve os mesmos campos (cap, cap2)
 // em userData, por isso os dados mantêm-se todos.
@@ -125,7 +115,7 @@ function CapsuleWidget({ slot, capData, title, targetLabel, desc, cap, cap2, dat
       </div>
     );
 
-    if (!isSlot2 && isSealed && jaAbriu(capData.lockedDate)) return (
+    if (!isSlot2 && isSealed && capsulaAbriu(capData.lockedDate)) return (
       <div style={{ ...thm.card, borderTop:`2px solid ${accent}` }}>
         <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
           <span style={{ fontSize:24 }}>📬</span>
@@ -278,7 +268,7 @@ export default function Capsulas({ user, data }) {
   async function sealCapsule(slot) {
     const isSlot2 = slot === 2;
     const capData = isSlot2 ? cap2 : cap;
-    if (!capData.text?.trim()) return aviso("Escreve primeiro a tua mensagem!");
+    if (!capData.text?.trim() && !capData.mediaUrl) return aviso("Escreve primeiro a tua mensagem!");
     const ts = nowFull();
     const newCap = { ...capData, locked: true, sealedAt: ts, ...(isSlot2 ? {} : { lockedDate: "31/12/2026" }) };
     const newH = [...history, { date: ts, action: `Selou Cápsula ${isSlot2 ? "Final" : "de Dezembro"} 🔒`, ts: Date.now(), xp: 15 }];

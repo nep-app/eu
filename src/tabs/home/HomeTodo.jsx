@@ -16,7 +16,7 @@ function fmtDatePt(str) {
 
 // «Para fazer»: missões e votações em cartões que abrem no sítio, e as Ações
 // Pendentes, que levam ao ecrã de cada uma. As propostas estão na Agenda.
-export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, onDeleteNotif, setForumCanal, setPiaAtividade, mencaoNotifs = [] }) {
+export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, features = {}, onDeleteNotif, setForumCanal, setPiaAtividade, mencaoNotifs = [], nosAvisos = [] }) {
   const [temQuizPendente, setTemQuizPendente]       = useState(false);
   const [quizPendenteTs,  setQuizPendenteTs]        = useState(0);
   const [aberta, setAberta] = useState(null);   // missão ou votação aberta no sítio
@@ -81,7 +81,9 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
   if (temQuizPendente) acoesPendentes.push({ status:"pending", icon:"🧠", title:"Dilema Pendente", sub:"Tens um novo quiz para resolver", ts:quizPendenteTs, go:() => { setDesafiosSubTab("quiz"); setTab("desafios"); } });
   // Uma linha por pergunta do fórum ainda por responder. Carregar leva ao
   // canal certo do Fórum, onde a pergunta está.
-  perguntasForum.forEach(p => {
+  // As que estão nos avisos do topo não se repetem aqui.
+  const perguntasNoAviso = perguntasForum.filter(p => nosAvisos.includes(p.id)).length;
+  perguntasForum.filter(p => !nosAvisos.includes(p.id)).forEach(p => {
     const ch = grupoForum(p.canal);
     acoesPendentes.push({
       status: "urgent", icon: "❓",
@@ -133,7 +135,9 @@ export default function HomeTodo({ user, data, setTab, setDesafiosSubTab, featur
       <CartaoVerMais icone="🎯" nome="Missão especial" cor={CARTOES_SUAVES.missao} itens={missoes} aberta={aberta} alternar={alternar} riscar />
       <CartaoVerMais icone="🗳️" nome={polls.length > 1 ? "Votações" : "Votação"} cor={CARTOES_SUAVES.votacao} itens={polls} aberta={aberta} alternar={alternar} abrir="Votar" />
       {nadaPorFazer && (
-        <div style={{ ...CARD, marginBottom:10, fontSize:14, fontWeight:700 }}>Tens tudo em dia. 🎉</div>
+        <div style={{ ...CARD, marginBottom:10, fontSize:14, fontWeight:700 }}>
+          {perguntasNoAviso > 0 ? "Só te falta responder à pergunta da Teresa, aqui em cima. 👆" : "Tens tudo em dia. 🎉"}
+        </div>
       )}
       {acoesPendentes.map((item, idx) => {
         const ls = ICONES_CLARO[item.icon] || ICONES_CLARO["💬"];

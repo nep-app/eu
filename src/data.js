@@ -489,3 +489,13 @@ export const FORMATOS_PERGUNTA = [
   ["rating",    "⭐ Avaliação"],
   ["media",     "📷 Foto/vídeo + texto"],
 ];
+
+// A Cápsula de Meio-Caminho guarda a data de abertura como "dd/mm/aaaa"
+// (ex.: "31/12/2026"). A partir das 00:00 desse dia abre sozinha para o jovem;
+// antes não era aberta por ninguém e o jovem ficava a ver "selada" para sempre.
+export function capsulaAbriu(lockedDate, agora = new Date()) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((lockedDate || "").trim());
+  if (!m) return false;
+  const abre = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 0, 0, 0, 0);
+  return agora.getTime() >= abre.getTime();
+}

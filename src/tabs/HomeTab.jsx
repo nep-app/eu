@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
 import { MTHS, CHANNELS } from "../data.js";
@@ -9,6 +9,7 @@ import HomeLista from './home/HomeLista.jsx';
 import HomeNovidades from './home/HomeNovidades.jsx';
 import HomeMensagem from './home/HomeMensagem.jsx';
 import HomeAvisos from './home/HomeAvisos.jsx';
+import HomeCapsula from './home/HomeCapsula.jsx';
 
 // Textos que correspondem a ações que já aparecem em Ações Pendentes
 const ACAO_PENDENTE_TEXTS = [
@@ -49,6 +50,7 @@ const Titulo = ({ children, extra }) => (
 // destaque ficam por cima de tudo.
 export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForumCanal, setPiaAtividade, setRecursoAlvo, previewMode }) {
   const agendaRef = useRef(null);
+  const [nosAvisos, setNosAvisos] = useState([]); // ids dos posts que estão agora nos avisos do topo
   const porResponder = propostasDe(user, data).total;
   // Na conta demo escondemos as notificações do fórum (são mais privadas).
   const isDemo = user?.isDemo || user?.username === "demo";
@@ -83,14 +85,15 @@ export default function HomeTab({ user, data, setTab, setDesafiosSubTab, setForu
     <div style={{ padding: "18px 16px", paddingBottom: "100px" }}>
 
       {/* 0. AVISOS DA TERESA — destaque máximo, mesmo no topo */}
-      <HomeAvisos user={user} setTab={setTab} setForumCanal={setForumCanal} previewMode={previewMode} />
+      <HomeAvisos user={user} setTab={setTab} setForumCanal={setForumCanal} previewMode={previewMode} onVisiveis={setNosAvisos} />
+      <HomeCapsula user={user} data={data} setTab={setTab} setPiaAtividade={setPiaAtividade} />
 
       <Titulo>Para fazer</Titulo>
       <HomeTodo
         user={user} data={data} setTab={setTab}
         setDesafiosSubTab={setDesafiosSubTab} features={data.features}
         onDeleteNotif={dismissNotif} setForumCanal={setForumCanal} setPiaAtividade={setPiaAtividade}
-        mencaoNotifs={mencaoNotifs}
+        mencaoNotifs={mencaoNotifs} nosAvisos={nosAvisos}
       />
 
       <div ref={agendaRef}><Titulo extra={porResponder > 0 ? `${porResponder} por responder` : null}>Agenda e lista</Titulo></div>
